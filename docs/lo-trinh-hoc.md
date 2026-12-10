@@ -32,10 +32,15 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [ ] Kiến thức nền tảng (Tầng A)
 - [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
 - [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai1`: chi tiết bài tập ghi thêm khi nhận đề)
+- [x] Bài tập Tầng A (`bai1`)
+  - [x] (a) Cài Go 1.27, chạy `go version`, `go env GOROOT GOPATH GOTOOLCHAIN`
+  - [x] (b) Cài extension Go cho editor, mở file `.go` để cài gopls
+  - [x] (c) Tạo thư mục `golib`, `go mod init github.com/<user>/golib`, đọc `go.mod`
+  - [x] (d) Viết `cmd/golib/main.go` in `GoLib v0.1` (dùng biến `version`), chạy `go run ./cmd/golib`
+  - [x] (e) `go build -o bin/golib ./cmd/golib` và chạy file đó
 - [ ] Bài tập Tầng B (Nhóm B)
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng: `go version` in `go version go1.27.x <os>/<arch>`; `go.mod` có đúng hai dòng `module` và `go 1.27.x` (đúng phiên bản vừa in); `go run ./cmd/golib` và `./bin/golib` in đúng một dòng `GoLib v0.1`; hover `fmt.Println` hiện doc comment (gopls hoạt động)
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
 - [ ] Commit và push
 
