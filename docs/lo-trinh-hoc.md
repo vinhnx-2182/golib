@@ -29,9 +29,9 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 ## Bài 1 – Tổng quan Go & cài đặt môi trường (2 giờ)
 
 - Thực hành GoLib: Cài Go 1.27, `go mod init`, CLI in `GoLib v0.1`, test đầu tiên
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
 - [x] Bài tập Tầng A (`bai1`)
   - [x] (a) Cài Go 1.27, chạy `go version`, `go env GOROOT GOPATH GOTOOLCHAIN`
   - [x] (b) Cài extension Go cho editor, mở file `.go` để cài gopls
@@ -41,7 +41,7 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [ ] Bài tập Tầng B (Nhóm B)
 - [x] Đối chiếu đúng Yêu cầu kiểm chứng: `go version` in `go version go1.27.x <os>/<arch>`; `go.mod` có đúng hai dòng `module` và `go 1.27.x` (đúng phiên bản vừa in); `go run ./cmd/golib` và `./bin/golib` in đúng một dòng `GoLib v0.1`; hover `fmt.Println` hiện doc comment (gopls hoạt động)
 - [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
+- [x] Học cùng AI và tự đánh giá
 - [x] Commit và push
 
 ## Bài 2 – Package, module & import (2 giờ)
