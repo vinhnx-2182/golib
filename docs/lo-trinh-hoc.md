@@ -42,7 +42,7 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [x] Đối chiếu đúng Yêu cầu kiểm chứng: `go version` in `go version go1.27.x <os>/<arch>`; `go.mod` có đúng hai dòng `module` và `go 1.27.x` (đúng phiên bản vừa in); `go run ./cmd/golib` và `./bin/golib` in đúng một dòng `GoLib v0.1`; hover `fmt.Println` hiện doc comment (gopls hoạt động)
 - [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
-- [ ] Commit và push
+- [x] Commit và push
 
 ## Bài 2 – Package, module & import (2 giờ)
 
@@ -60,7 +60,7 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [x] Đối chiếu đúng Yêu cầu kiểm chứng: `gofmt -l .` liệt kê file trước khi `go fmt` và không in gì sau đó; `go vet ./...` báo đúng `fmt.Printf format %d has arg "ba" of wrong type string` khi có dòng lỗi và không in gì sau khi xoá; khi `want` sai, `go test ./...` in `--- FAIL: TestBanner` kèm dòng `banner("0.1") = "GoLib v0.1", want "GoLib 0.1"` và mã thoát khác 0; khi sửa lại, `go test -v ./...` in `--- PASS: TestBanner` và `ok github.com/<user>/golib/cmd/golib`
 - [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
-- [ ] Commit và push
+- [x] Commit và push
 
 ## Bài 3 – Biến, kiểu dữ liệu & hàm (4 giờ)
 
@@ -77,7 +77,7 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [x] Đối chiếu đúng Yêu cầu kiểm chứng: `go get` in `go: upgraded go 1.26.0 => 1.27.0`, `go.mod` có `go 1.27.0` và không có dòng `toolchain`; `go1.26.8 test ./...` vẫn pass (tự chuyển toolchain), với `GOTOOLCHAIN=local` thì báo `go.mod requires go >= 1.27.0 (running go 1.26.8; GOTOOLCHAIN=local)`; `./bin/golib` in `GoLib v0.2.0`; `go version -m bin/golib.exe` in `bin/golib.exe: go1.27.x` và có `build GOOS=windows`
 - [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
-- [ ] Commit và push
+- [x] Commit và push
 
 ## Bài 4 – Điều khiển luồng (2 giờ)
 
