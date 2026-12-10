@@ -69,9 +69,13 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
 - [ ] Kiểm tra nhanh
 - [ ] Bài tập Tầng A (`bai3`: chi tiết bài tập ghi thêm khi nhận đề)
-- [ ] Bài tập Tầng B (Nhóm B)
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Bài tập Tầng B (Nhóm B – Toolchain, build chéo và nhúng phiên bản)
+  - [x] (a) `go mod edit -go=1.26.0`, rồi `go get go@1.27.0` và xem lại `go.mod`
+  - [x] (b) Cài `go1.26.8` qua `golang.org/dl`, chạy `go1.26.8 version`, `go1.26.8 test ./...` và `GOTOOLCHAIN=local go1.26.8 test ./...`
+  - [x] (c) Build với `-ldflags "-X main.version=0.2.0"`
+  - [x] (d) Build chéo Windows amd64 ra `bin/golib.exe`, kiểm tra bằng `go version -m`
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng: `go get` in `go: upgraded go 1.26.0 => 1.27.0`, `go.mod` có `go 1.27.0` và không có dòng `toolchain`; `go1.26.8 test ./...` vẫn pass (tự chuyển toolchain), với `GOTOOLCHAIN=local` thì báo `go.mod requires go >= 1.27.0 (running go 1.26.8; GOTOOLCHAIN=local)`; `./bin/golib` in `GoLib v0.2.0`; `go version -m bin/golib.exe` in `bin/golib.exe: go1.27.x` và có `build GOOS=windows`
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
 - [ ] Commit và push
 
