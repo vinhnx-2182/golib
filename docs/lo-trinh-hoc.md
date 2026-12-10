@@ -50,10 +50,15 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [ ] Kiến thức nền tảng (Tầng A)
 - [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
 - [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai2`: chi tiết bài tập ghi thêm khi nhận đề)
+- [x] Bài tập Tầng A (`bai2` – Định dạng, vet và test đầu tiên)
+  - [x] (a) Tách `banner(v string) string` sang `cmd/golib/banner.go`, `main` gọi `banner(version)`
+  - [x] (b) Viết `cmd/golib/banner_test.go` với `TestBanner` (table-driven, mục 2.4)
+  - [x] (c) Cố ý thụt lề bằng dấu cách, chạy `gofmt -l .` rồi `go fmt ./...`
+  - [x] (d) Thêm tạm `fmt.Printf("Số sách: %d\n", "ba")` vào `main`, chạy `go build` và `go vet ./...`, sau đó xoá dòng này
+  - [x] (e) Sửa `want` thành `"GoLib 0.1"` để thấy test fail, rồi sửa lại
 - [ ] Bài tập Tầng B (Nhóm B)
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng: `gofmt -l .` liệt kê file trước khi `go fmt` và không in gì sau đó; `go vet ./...` báo đúng `fmt.Printf format %d has arg "ba" of wrong type string` khi có dòng lỗi và không in gì sau khi xoá; khi `want` sai, `go test ./...` in `--- FAIL: TestBanner` kèm dòng `banner("0.1") = "GoLib v0.1", want "GoLib 0.1"` và mã thoát khác 0; khi sửa lại, `go test -v ./...` in `--- PASS: TestBanner` và `ok github.com/<user>/golib/cmd/golib`
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
 - [ ] Commit và push
 
