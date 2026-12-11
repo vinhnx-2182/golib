@@ -30,6 +30,15 @@ curl -i localhost:8080/health
 curl -i localhost:8080/books/1
 ```
 
+Go workspace (Bài 2, Tầng B): `cmd/checkisbn` dùng module `github.com/vinhnx-2182/isbn` đặt cạnh thư mục `golib`, nối bằng `go.work` ở thư mục cha (không dùng `replace`):
+
+```sh
+cd ..
+go work init ./golib ./isbn ./golibtools
+cd golib && go run ./cmd/checkisbn   # true false
+GOWORK=off go build ./...            # no required module provides package .../isbn
+```
+
 PostgreSQL 16 (từ Bài 15):
 
 ```sh
