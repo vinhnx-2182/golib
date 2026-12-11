@@ -86,18 +86,50 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 ## Bài 3 – Biến, kiểu dữ liệu & hàm (4 giờ)
 
 - Thực hành GoLib: Hằng/`iota` cho Genre, hàm tính phí trễ hạn, closure sinh ID, con trỏ
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai3`: chi tiết bài tập ghi thêm khi nhận đề)
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
+- [x] Bài tập Tầng A (`bai3`)
+  - [x] Bài 1 – Hằng, `iota` và các kiểu cơ bản
+    - [x] (a) Tạo `internal/catalog/rules.go` với kiểu `Genre` (4 thể loại dùng `iota`) và 4 hằng quy tắc; xoá `const MaxLoans = 3` ở `catalog.go` để tránh lỗi `MaxLoans redeclared in this block`
+    - [x] (b) Trong `cmd/golib/main.go` in `catalog.Fiction`, `catalog.Tech` và `catalog.MaxLoans`, `catalog.LoanDays`
+    - [x] (c) Viết `cmd/typesdemo` in `7/2`, `7%2`, `7.0/2`, `len("Dế Mèn")`, `utf8.RuneCountInString("Dế Mèn")` và giá trị `int8` 127 sau khi `++`
+    - [x] (d) Thử lần lượt `var small int8 = 200` và `fee := days * rate` (int nhân float64), ghi lại thông báo lỗi rồi sửa bằng chuyển kiểu
+    - [x] Yêu cầu kiểm chứng: `go run ./cmd/golib` in `0 3` và `3 14`; `go run ./cmd/typesdemo` in `3 1 3.5`, `9 6`, `-128`; hai lỗi biên dịch đúng nguyên văn (`overflows`) và (`mismatched types int and float64`); sau khi sửa, `go vet ./...` không in gì và `gofmt -l .` rỗng
+  - [x] Bài 2 – Hàm tính phí trễ hạn và table test
+    - [x] (a) Viết `LateFee`, `TotalFine` (variadic) và `FeeInfo` (kết quả có tên)
+    - [x] (b) Viết `TestLateFee` dạng bảng với ít nhất 7 trường hợp: -1, 0, 1, 3, 20, 21, 30 ngày
+    - [x] (c) Viết `TestTotalFine` gồm trường hợp không đối số, hai đối số và truyền slice bằng `fees...`
+    - [x] (d) Trong `main` in `TotalFine()`, `TotalFine(5_000, 15_000)`, `FeeInfo(25)`
+    - [x] Yêu cầu kiểm chứng: `go test -v ./internal/catalog` in `--- PASS: TestLateFee` và `--- PASS: TestTotalFine`; `LateFee(20)` và `LateFee(30)` cùng bằng 100000; `main` in `0`, `20000`, `100000 true`; cố ý đổi trần thành 90_000 thì `TestLateFee` báo `LateFee(20) = 90000, want 100000`
+  - [x] Bài 3 – Closure sinh ID và con trỏ giảm `Available`
+    - [x] (a) Viết `NewIDGen(start int) func() int`
+    - [x] (b) Viết `Borrow(available *int) bool` và `Return(available *int, copies int)`
+    - [x] (c) Trong `main` tạo hai bộ sinh ID bắt đầu từ 1 và 100, gọi xen kẽ, rồi mượn/trả với `avail := 1`
+    - [x] (d) Viết `TestBorrow` kiểm tra mượn lần 1 thành công (còn 0), lần 2 thất bại
+    - [x] (e) Viết thêm phiên bản `BorrowByValue(available int) bool` và so sánh kết quả
+    - [x] Yêu cầu kiểm chứng: `main` in đúng `1 2 3`, `100 4`, `true 0`, `false 0`, `1`; `go test ./...` pass; với `BorrowByValue(avail)` biến `avail` của `main` giữ nguyên giá trị (giải thích được bằng truyền tham trị); `go vet ./...` sạch
 - [x] Bài tập Tầng B (Nhóm B – Toolchain, build chéo và nhúng phiên bản)
   - [x] (a) `go mod edit -go=1.26.0`, rồi `go get go@1.27.0` và xem lại `go.mod`
   - [x] (b) Cài `go1.26.8` qua `golang.org/dl`, chạy `go1.26.8 version`, `go1.26.8 test ./...` và `GOTOOLCHAIN=local go1.26.8 test ./...`
   - [x] (c) Build với `-ldflags "-X main.version=0.2.0"`
   - [x] (d) Build chéo Windows amd64 ra `bin/golib.exe`, kiểm tra bằng `go version -m`
+- [x] Bài tập Tầng B (Nhóm B – Bài 4, 5: Chính sách phí bằng kiểu hàm; Escape analysis, nil pointer và `new(expr)`)
+  - [x] Bài 4 – Chính sách phí bằng kiểu hàm
+    - [x] (a) Khai báo `type FeeRule func(daysLate int) int`, viết `PerDay(rate, limit int) FeeRule` và `apply(rule FeeRule, days ...int) int`
+    - [x] (b) Tạo quy tắc chuẩn (5.000/100.000), VIP (2.000/40.000) và miễn phí bằng hàm ẩn danh
+    - [x] (c) Viết test bảng cho `apply` với ngày trễ 1, 3, 30
+    - [x] (d) Chạy đoạn vòng lặp tạo 3 closure với `for i := range 3` và quan sát
+    - [x] Yêu cầu kiểm chứng: test pass với kết quả chuẩn 120000, VIP 48000, miễn phí 0; đoạn vòng lặp in `0 1 2`; `LateFee` viết lại được bằng `PerDay(...)` và `TestLateFee` của Bài 2 vẫn pass
+  - [x] Bài 5 – Escape analysis, nil pointer và `new(expr)`
+    - [x] (a) Viết `cmd/ptrdemo` có hàm `newCounter() *int` trả `&n`
+    - [x] (b) Chạy `go build -o /dev/null -gcflags=-m ./cmd/ptrdemo` và tìm dòng về biến `n`
+    - [x] (c) Khai báo `var p *int` rồi `fmt.Println(*p)`, chạy và đọc thông báo panic
+    - [x] (d) Với Go 1.27, dùng `fee := new(catalog.LateFee(3))`, cộng thêm 5000 qua `*fee` và in kết quả
+    - [x] Yêu cầu kiểm chứng: output `-gcflags=-m` có dòng `moved to heap: n`; chương trình nil pointer dừng với `panic: runtime error: invalid memory address or nil pointer dereference`; bản dùng `new(expr)` in `20000` với `go.mod` `go 1.27.x`; khi tạm đặt dòng `go` thấp hơn 1.26 (`go mod edit -go=1.25.0`), `go build` báo `requires go1.26 or later (-lang was set to go1.25; check go.mod)`
 - [x] Đối chiếu đúng Yêu cầu kiểm chứng: `go get` in `go: upgraded go 1.26.0 => 1.27.0`, `go.mod` có `go 1.27.0` và không có dòng `toolchain`; `go1.26.8 test ./...` vẫn pass (tự chuyển toolchain), với `GOTOOLCHAIN=local` thì báo `go.mod requires go >= 1.27.0 (running go 1.26.8; GOTOOLCHAIN=local)`; `./bin/golib` in `GoLib v0.2.0`; `go version -m bin/golib.exe` in `bin/golib.exe: go1.27.x` và có `build GOOS=windows`
 - [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
+- [x] Học cùng AI và tự đánh giá
 - [x] Commit và push
 
 ## Bài 4 – Điều khiển luồng (2 giờ)
