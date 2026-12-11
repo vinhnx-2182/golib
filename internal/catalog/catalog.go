@@ -6,9 +6,6 @@ import (
 	"strings"
 )
 
-// MaxLoans là số sách tối đa một bạn đọc được mượn cùng lúc.
-const MaxLoans = 3
-
 var titles []string
 
 func init() {
