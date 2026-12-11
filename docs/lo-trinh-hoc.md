@@ -47,19 +47,40 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 ## Bài 2 – Package, module & import (2 giờ)
 
 - Thực hành GoLib: Tách package `internal/catalog`, import, `init`, `go mod tidy`
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
-- [x] Bài tập Tầng A (`bai2` – Định dạng, vet và test đầu tiên)
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
+- [x] Bài tập Tầng A (`bai2`)
+  - [x] Bài 1 – Tách package `internal/catalog` và quan sát thứ tự khởi tạo
+    - [x] (a) Tạo `internal/catalog/catalog.go` với `MaxLoans`, `titles`, `init`, `Add`, `normalize`, thêm hàm exported `Count() int`
+    - [x] (b) Sửa `cmd/golib/main.go` (biến `version` khởi tạo bằng hàm, có `init`)
+    - [x] (c) Chạy `go run ./cmd/golib` và ghi lại thứ tự dòng in ra
+    - [x] (d) Thử gọi `catalog.normalize("x")` từ `main`, chạy `go build ./...`, rồi xoá dòng đó
+    - [x] (e) Tạo thêm `internal/catalog/extra.go` khai báo `package store` để xem lỗi, rồi sửa lại
+    - [x] Yêu cầu kiểm chứng: `go run ./cmd/golib` in đúng 5 dòng theo thứ tự `catalog: init`, `main: khởi tạo biến version`, `main: init`, `GoLib v0.2`, `Số đầu sách: 2 · tối đa mượn: 3`; lỗi biên dịch đúng `name normalize not exported by package catalog`; file sai package gây lỗi `found packages catalog (catalog.go) and store (extra.go)`; sau khi sửa, `go vet ./...` không in gì
+  - [x] Bài 2 – Thêm dependency `golang.org/x/text` và dùng import alias
+    - [x] (a) Chạy `go get golang.org/x/text@latest`, mở `go.mod` và `go.sum`
+    - [x] (b) Viết `NormalizeAuthor(name string) string` trong `catalog` dùng `cases.Title(language.Vietnamese).String(name)`
+    - [x] (c) Viết `catalog_test.go` kiểm tra `NormalizeAuthor("nguyễn nhật ánh")` trả `"Nguyễn Nhật Ánh"`
+    - [x] (d) Trong `main`, import `crand "crypto/rand"` và `"math/rand/v2"`, in `rand.IntN(100)` và độ dài `crand.Text()`
+    - [x] (e) Tạm xoá hàm `NormalizeAuthor` và test, chạy `go mod tidy`, quan sát `go.mod`, rồi khôi phục và tidy lại
+    - [x] Yêu cầu kiểm chứng: `go test ./...` in `ok github.com/<user>/golib/internal/catalog`; `go.mod` có dòng `require golang.org/x/text v0.x.y` (ngay sau `go get` dòng này có thêm `// indirect` vì chưa file nào import; `go mod tidy` sau khi viết code sẽ bỏ chú thích đó), `go.sum` có dòng `golang.org/x/text v0.x.y h1:` và `golang.org/x/text v0.x.y/go.mod h1:`; `go list -m all` có `golang.org/x/text`; khi không còn import x/text, `go mod tidy` gỡ dòng require; `go vet ./...` sạch
+- [x] Bài tập bổ sung (`bai2` – Định dạng, vet và test đầu tiên)
   - [x] (a) Tách `banner(v string) string` sang `cmd/golib/banner.go`, `main` gọi `banner(version)`
   - [x] (b) Viết `cmd/golib/banner_test.go` với `TestBanner` (table-driven, mục 2.4)
   - [x] (c) Cố ý thụt lề bằng dấu cách, chạy `gofmt -l .` rồi `go fmt ./...`
   - [x] (d) Thêm tạm `fmt.Printf("Số sách: %d\n", "ba")` vào `main`, chạy `go build` và `go vet ./...`, sau đó xoá dòng này
   - [x] (e) Sửa `want` thành `"GoLib 0.1"` để thấy test fail, rồi sửa lại
-- [ ] Bài tập Tầng B (Nhóm B)
+- [x] Bài tập Tầng B (Nhóm B – Bài 3: Workspace hai module và quy tắc internal)
+  - [x] (a) Tạo module `github.com/<user>/isbn` cạnh thư mục `golib`, có hàm `Valid(s string) bool` trả true khi `s` đúng 13 chữ số
+  - [x] (b) Ở thư mục cha chạy `go work init ./golib ./isbn`
+  - [x] (c) Tạo `golib/cmd/checkisbn/main.go` in `isbn.Valid("9786041234567")` và `isbn.Valid("123")`
+  - [x] (d) Tạo module thứ ba `golibtools` import `golib/internal/catalog`, thêm vào workspace bằng `go work use` và build
+  - [x] (e) Chạy `GOWORK=off go build ./...` trong `golib`
+  - [x] Yêu cầu kiểm chứng: `go run ./cmd/checkisbn` in `true false`; build `golibtools` báo `use of internal package github.com/<user>/golib/internal/catalog not allowed`; `GOWORK=off go build ./...` báo `no required module provides package github.com/<user>/isbn`; `go list -m` trong workspace liệt kê đủ 3 module; `go.mod` của golib không có dòng `replace`
 - [x] Đối chiếu đúng Yêu cầu kiểm chứng: `gofmt -l .` liệt kê file trước khi `go fmt` và không in gì sau đó; `go vet ./...` báo đúng `fmt.Printf format %d has arg "ba" of wrong type string` khi có dòng lỗi và không in gì sau khi xoá; khi `want` sai, `go test ./...` in `--- FAIL: TestBanner` kèm dòng `banner("0.1") = "GoLib v0.1", want "GoLib 0.1"` và mã thoát khác 0; khi sửa lại, `go test -v ./...` in `--- PASS: TestBanner` và `ok github.com/<user>/golib/cmd/golib`
 - [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
+- [x] Học cùng AI và tự đánh giá
 - [x] Commit và push
 
 ## Bài 3 – Biến, kiểu dữ liệu & hàm (4 giờ)
