@@ -1,10 +1,31 @@
-// Command golib là CLI quản lý thư viện sách GoLib.  <-- (1) Doc Comment
-package main // (2) Khai báo package
+// Command golib là CLI quản lý thư viện sách GoLib.
+package main
 
-import "fmt" // (3) Import thư viện dùng tới
+import (
+	crand "crypto/rand"
+	"fmt"
+	"math/rand/v2"
 
-var version = "0.1" // (4) Khai báo cấp package (biến, hằng, kiểu, hàm)
+	"github.com/vinhnx-2182/golib/internal/catalog"
+)
+
+var version = loadVersion()
+
+func loadVersion() string {
+	fmt.Println("main: khởi tạo biến version")
+	return "0.2"
+}
+
+func init() {
+	fmt.Println("main: init")
+}
 
 func main() {
-	fmt.Println(banner(version)) // (5) Câu lệnh & (6) Biểu thức
+	catalog.Add("  Lập trình   Go ")
+	catalog.Add("Clean Code")
+
+	fmt.Println(banner(version))
+	fmt.Printf("Số đầu sách: %d · tối đa mượn: %d\n", catalog.Count(), catalog.MaxLoans)
+	fmt.Println("Số ngẫu nhiên:", rand.IntN(100))
+	fmt.Println("Độ dài crand.Text():", len(crand.Text()))
 }
