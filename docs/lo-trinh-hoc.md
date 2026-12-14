@@ -135,14 +135,31 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 ## Bài 4 – Điều khiển luồng (2 giờ)
 
 - Thực hành GoLib: Vòng lặp menu CLI `list|borrow|return|quit`, `switch`, labeled break
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai4`: chi tiết bài tập ghi thêm khi nhận đề)
-- [ ] Bài tập Tầng B (Nhóm B)
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
+- [x] Bài tập Tầng A (`bai4`)
+  - [x] Bài 1 – Menu CLI mượn/trả sách
+    - [x] (a) Trong `cmd/golib/main.go`, in dòng `GoLib v0.1` rồi khởi tạo slice 3 sách: `{"9786041000001", "Dế Mèn phiêu lưu ký", Copies 2, Available 2}`, `{"9786041000002", "Số Đỏ", 1, 0}`, `{"9786041000003", "Tắt đèn", 3, 3}`
+    - [x] (b) Đọc từng dòng bằng `bufio.Scanner`, tách bằng `strings.Fields`, bỏ qua dòng trống
+    - [x] (c) Dùng `switch` xử lý `list` (in `<stt>. <tên> [<isbn>] còn <Available>/<Copies>`), `borrow <isbn>` (giảm Available, báo `hết sách: <tên>` khi Available bằng 0), `return <isbn>` (tăng Available, không vượt Copies), ISBN lạ báo `không tìm thấy: <isbn>`, lệnh lạ báo `lệnh không hợp lệ: "<lệnh>"`
+    - [x] (d) Thoát bằng `break` có nhãn khi gặp `quit`, kiểm tra `sc.Err()` và in `tạm biệt`
+    - [x] Yêu cầu kiểm chứng: lệnh `printf 'borrow 9786041000002\nborrow 9786041000001\nreturn 9786041000001\nborrow 123\nhelp\nquit\nlist\n' | go run ./cmd/golib` in đúng 7 dòng: `GoLib v0.1`, `hết sách: Số Đỏ`, `đã mượn: Dế Mèn phiêu lưu ký`, `đã trả: Dế Mèn phiêu lưu ký`, `không tìm thấy: 123`, `lệnh không hợp lệ: "help"`, `tạm biệt` — lệnh `list` sau `quit` không được xử lý; `echo $?` in `0`; `go vet ./...` không báo gì
+  - [x] Bài 2 – Hàm phí trễ hạn và bảng phí
+    - [x] (a) Chuyển `LateFee(daysLate int) int` sang `internal/catalog/fee.go` (package chỉ có một `LateFee`) và viết lại thân bằng `switch` không biểu thức: trả 0 khi `daysLate <= 0`, 5.000 đ/ngày, tối đa 100.000 đ (dùng hằng của Bài 3 — trong repo tên là `LateFeePerDay`, `MaxLateFee`, tương ứng `FinePerDay`, `MaxFine` trong đề)
+    - [x] (b) Viết `TotalLateFee(days ...int) int` nhận số ngày trễ của nhiều phiếu và cộng phí, dùng `continue` bỏ qua phiếu đúng hạn
+    - [x] (c) Viết table-driven test với 6 trường hợp: -3, 0, 1, 19, 20, 45 ngày
+    - [x] (d) Thêm lệnh `fees` vào menu in bảng phí cho 0, 5, 10, 15, 20, 25 ngày bằng `for d := range 26` kết hợp `continue` khi `d%5 != 0`
+    - [x] Yêu cầu kiểm chứng: `go test -v ./internal/catalog` báo PASS cho đủ 6 subtest với kết quả mong đợi 0, 0, 5000, 95000, 100000, 100000; `TotalLateFee(0, 2, -1, 30)` trả `110000`; lệnh `fees` in đúng 6 dòng, dòng cuối là `25 ngày: 100000 đ`
+- [x] Bài tập Tầng B (Nhóm B – Bài 3: Iterator sách còn trên kệ)
+  - [x] (a) Trong `internal/catalog` viết `OnShelf(books []Book) iter.Seq[Book]` chỉ trả sách có `Available > 0`, và `Indexed(books []Book) iter.Seq2[int, string]` trả (số thứ tự từ 1, tên sách)
+  - [x] (b) Đổi lệnh `list` của menu sang dùng `Indexed`; thêm lệnh `shelf` in các sách còn trên kệ bằng `OnShelf`
+  - [x] (c) Viết test: `slices.Collect(OnShelf(books))` với 3 sách mẫu trả đúng 2 tên; một test khác `break` ngay ở phần tử đầu và đếm số lần thân vòng lặp chạy
+  - [x] (d) Cố ý xoá dòng `if !yield(b) { return }` thay bằng `yield(b)`, chạy lại test để quan sát panic rồi khôi phục
+  - [x] Yêu cầu kiểm chứng: `go test -run OnShelf -v ./internal/catalog` PASS: Collect trả `[Dế Mèn phiêu lưu ký Tắt đèn]`, thân vòng lặp chạy đúng 1 lần khi `break`; ở bước cố ý làm sai, test thất bại với thông báo chứa "range function continued iteration after function for loop body returned false"; sau khi khôi phục, `go vet ./...` sạch
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Học cùng AI và tự đánh giá
 - [ ] Commit và push
 
 ## Bài 5 – Generics (2 giờ)
