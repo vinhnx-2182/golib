@@ -160,7 +160,7 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [x] Học cùng AI và tự đánh giá
-- [ ] Commit và push
+- [x] Commit và push
 
 ## Bài 5 – Generics (2 giờ)
 
