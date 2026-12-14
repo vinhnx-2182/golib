@@ -22,6 +22,47 @@ func TestLateFee(t *testing.T) {
 	}
 }
 
+func TestLateFeeSwitch(t *testing.T) {
+	cases := []struct {
+		name string
+		days int
+		want int
+	}{
+		{"trả sớm 3 ngày", -3, 0},
+		{"đúng hạn", 0, 0},
+		{"trễ 1 ngày", 1, 5_000},
+		{"trễ 19 ngày", 19, 95_000},
+		{"trễ 20 ngày chạm trần", 20, 100_000},
+		{"trễ 45 ngày bị chặn trần", 45, 100_000},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := LateFee(c.days); got != c.want {
+				t.Errorf("LateFee(%d) = %d, want %d", c.days, got, c.want)
+			}
+		})
+	}
+}
+
+func TestTotalLateFee(t *testing.T) {
+	cases := []struct {
+		name string
+		days []int
+		want int
+	}{
+		{"không có phiếu", nil, 0},
+		{"bỏ qua phiếu đúng hạn", []int{0, 2, -1, 30}, 110_000},
+		{"toàn phiếu đúng hạn", []int{0, -5}, 0},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := TotalLateFee(c.days...); got != c.want {
+				t.Errorf("TotalLateFee(%v) = %d, want %d", c.days, got, c.want)
+			}
+		})
+	}
+}
+
 func TestTotalFine(t *testing.T) {
 	if got := TotalFine(); got != 0 {
 		t.Errorf("TotalFine() = %d, want 0", got)

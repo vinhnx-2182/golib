@@ -1,0 +1,87 @@
+package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestRun(t *testing.T) {
+	cases := []struct {
+		name string
+		in   string
+		want []string
+	}{
+		{
+			name: "kịch bản kiểm chứng: list sau quit bị bỏ qua",
+			in:   "borrow 9786041000002\nborrow 9786041000001\nreturn 9786041000001\nborrow 123\nhelp\nquit\nlist\n",
+			want: []string{
+				"GoLib v0.1",
+				"hết sách: Số Đỏ",
+				"đã mượn: Dế Mèn phiêu lưu ký",
+				"đã trả: Dế Mèn phiêu lưu ký",
+				"không tìm thấy: 123",
+				`lệnh không hợp lệ: "help"`,
+				"tạm biệt",
+			},
+		},
+		{
+			name: "list, bỏ dòng trống, hết input thì vẫn chào",
+			in:   "\n   \nlist\n",
+			want: []string{
+				"GoLib v0.1",
+				"1. Dế Mèn phiêu lưu ký [9786041000001] còn 2/2",
+				"2. Số Đỏ [9786041000002] còn 0/1",
+				"3. Tắt đèn [9786041000003] còn 3/3",
+				"tạm biệt",
+			},
+		},
+		{
+			name: "shelf chỉ in sách còn trên kệ, cập nhật sau borrow",
+			in:   "shelf\nborrow 9786041000001\nborrow 9786041000001\nshelf\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"Dế Mèn phiêu lưu ký [9786041000001] còn 2/2",
+				"Tắt đèn [9786041000003] còn 3/3",
+				"đã mượn: Dế Mèn phiêu lưu ký",
+				"đã mượn: Dế Mèn phiêu lưu ký",
+				"Tắt đèn [9786041000003] còn 3/3",
+				"tạm biệt",
+			},
+		},
+		{
+			name: "return không vượt Copies, thiếu ISBN",
+			in:   "return 9786041000003\nborrow\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"không có bản nào đang mượn: Tắt đèn",
+				"cách dùng: borrow <isbn>",
+				"tạm biệt",
+			},
+		},
+		{
+			name: "bảng phí",
+			in:   "fees\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"0 ngày: 0 đ",
+				"5 ngày: 25000 đ",
+				"10 ngày: 50000 đ",
+				"15 ngày: 75000 đ",
+				"20 ngày: 100000 đ",
+				"25 ngày: 100000 đ",
+				"tạm biệt",
+			},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var out strings.Builder
+			if err := run(strings.NewReader(c.in), &out); err != nil {
+				t.Fatalf("run trả lỗi: %v", err)
+			}
+			if got, want := out.String(), strings.Join(c.want, "\n")+"\n"; got != want {
+				t.Errorf("output sai\n got:\n%s\nwant:\n%s", got, want)
+			}
+		})
+	}
+}

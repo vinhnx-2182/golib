@@ -22,6 +22,17 @@ go test ./...         # pass
 go test -race ./...   # Nhóm B: sạch
 ```
 
+CLI menu (Bài 4): mỗi dòng một lệnh `list`, `borrow <isbn>`, `return <isbn>`, `fees`, `quit`:
+
+```sh
+printf 'borrow 9786041000002\nborrow 9786041000001\nreturn 9786041000001\nborrow 123\nhelp\nquit\nlist\n' | go run ./cmd/golib
+# 7 dòng: GoLib v0.1 … tạm biệt (list sau quit không chạy); echo $? in 0
+printf 'fees\nquit\n' | go run ./cmd/golib   # bảng phí 0–25 ngày, dòng cuối "25 ngày: 100000 đ"
+go test -v ./internal/catalog                 # TestLateFeeSwitch: 6 subtest PASS
+go test -run OnShelf -v ./internal/catalog   # Tầng B: iterator OnShelf/Indexed, break dừng sau 1 lần
+printf 'list\nshelf\nquit\n' | go run ./cmd/golib   # shelf chỉ in sách còn trên kệ
+```
+
 HTTP API (từ Bài 12):
 
 ```sh

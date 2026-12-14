@@ -1,16 +1,9 @@
 // Package catalog quản lý danh mục đầu sách của GoLib.
 package catalog
 
-import (
-	"fmt"
-	"strings"
-)
+import "strings"
 
 var titles []string
-
-func init() {
-	fmt.Println("catalog: init")
-}
 
 // Add thêm một đầu sách vào danh mục sau khi chuẩn hoá tiêu đề.
 func Add(title string) {
