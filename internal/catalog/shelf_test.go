@@ -7,9 +7,9 @@ import (
 
 func sampleBooks() []Book {
 	return []Book{
-		{"9786041000001", "Dế Mèn phiêu lưu ký", 2, 2},
-		{"9786041000002", "Số Đỏ", 1, 0},
-		{"9786041000003", "Tắt đèn", 3, 3},
+		{ISBN: "9786041000001", Title: "Dế Mèn phiêu lưu ký", Copies: 2, Available: 2},
+		{ISBN: "9786041000002", Title: "Số Đỏ", Copies: 1, Available: 0},
+		{ISBN: "9786041000003", Title: "Tắt đèn", Copies: 3, Available: 3},
 	}
 }
 

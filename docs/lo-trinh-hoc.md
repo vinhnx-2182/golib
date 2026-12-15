@@ -165,14 +165,32 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 ## Bài 5 – Generics (2 giờ)
 
 - Thực hành GoLib: `Filter`, `Map`, `Max[T cmp.Ordered]`, `Repo[K, V]`, generic method
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai5`: chi tiết bài tập ghi thêm khi nhận đề)
-- [ ] Bài tập Tầng B (Nhóm B)
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
+- [x] Bài tập Tầng A (`bai5`)
+  - [x] Bài 1 – Bộ hàm Filter, Map, MaxOf cho catalog
+    - [x] (a) Tạo `internal/catalog/generic.go` với `Filter[T any]`, `Map[T, U any]` và `MaxOf[T cmp.Ordered](s []T) (T, bool)` trả `(zero, false)` khi slice rỗng
+    - [x] (b) Dùng trong menu: lệnh `titles` in tên các cuốn còn trên kệ, lệnh `newest` in năm xuất bản lớn nhất
+    - [x] (c) Viết test: Filter trên 3 sách mẫu (Available 2, 0, 1) trả 2 sách; MaxOf `[]int{2019, 2023, 2021}` trả `2023, true`; MaxOf `[]string{"SQL", "Go", "AI"}` trả `"SQL", true`; MaxOf slice rỗng trả `0, false`
+    - [x] (d) Thử đổi ràng buộc của MaxOf sang `comparable`, ghi lại lỗi biên dịch rồi đổi lại
+    - [x] Yêu cầu kiểm chứng: `go test -run "Filter|Map|MaxOf" -v ./internal/catalog` PASS; ở bước thử, `go build ./...` báo lỗi chứa "invalid operation" và tên toán tử `>`; sau khi đổi lại, `go vet ./...` sạch
+  - [x] Bài 2 – Kho lưu trữ generic Repo[K, V]
+    - [x] (a) Tạo `internal/store/repo.go` với `Repo[K comparable, V any]`, `NewRepo`, `Put`, `Get` (trả `(V, bool)`), `Delete`, `Len`
+    - [x] (b) Dùng `Repo[string, catalog.Book]` (khoá ISBN) và `Repo[int, catalog.Member]` (khoá ID) trong `cmd/golib/main.go`
+    - [x] (c) Viết test: Put 2 sách rồi `Get` đúng ISBN trả sách và `true`; `Get("000")` trả `Book{}` và `false`; Delete xong `Len()` giảm 1; Repo Member độc lập với Repo Book
+    - [x] Yêu cầu kiểm chứng: `go test -v ./internal/store` PASS với ít nhất 4 trường hợp; trong test, `got == catalog.Book{}` là `true` cho khoá không tồn tại; `go vet ./...` sạch
+- [x] Bài tập Tầng B (Nhóm B – Bài 3: Generic method Go 1.27 và ràng buộc `~`)
+  - [x] (a) Xác nhận dòng `go` trong go.mod bằng `grep "^go " go.mod` (module tạo bằng go1.27.1 có `go 1.27.1`); nếu thấp hơn 1.27 thì chạy `go get go@1.27.0`
+  - [x] (b) Viết `type List[E any] []E` với generic method `Map[F any](f func(E) F) List[F]` và method thường `Filter(keep func(E) bool) List[E]`
+  - [x] (c) Viết `type VND int` và `Sum[T Number]` với `Number` là `~int | ~int64 | ~float64`; tính tổng phí của các phiếu trễ hạn có kiểu `[]VND`
+  - [x] (d) Viết test cho `List[Book].Map` cả hai cách gọi (suy luận và `Map[string]`), test `Sum[]VND{5000, 15000, 100000}...` trả `VND(120000)`
+  - [x] (e) Thử khai báo interface có method `Map[F any](...)` và thử bỏ `~` trong `Number`, ghi lại lỗi biên dịch
+  - [x] (f) Tạm hạ dòng go bằng `go mod edit -go=1.26.0`, chạy `go build ./...` và ghi lại lỗi, rồi nâng lại bằng `go get go@1.27.0`
+  - [x] Yêu cầu kiểm chứng: với `go 1.26.0`, `go build ./...` báo `generic method requires go1.27 or later (-lang was set to go1.26; check go.mod)`; `go get go@1.27.0` in `go: upgraded go 1.26.0 => 1.27.0` và sau đó `grep "^go " go.mod` in `go 1.27.0`; `go test -v ./internal/catalog` PASS, trong đó Map trả `[Go SQL]` cho 2 sách mẫu; hai bước thử đều thất bại lúc biên dịch (lỗi thứ nhất nêu `interface method must have no type parameters`, lỗi thứ hai nêu `VND does not satisfy Number`); khôi phục xong `go vet ./...` sạch
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Học cùng AI và tự đánh giá
 - [ ] Commit và push
 
 ## Bài 6 – Cấu trúc dữ liệu: array, slice, map, struct (4 giờ)

@@ -1,6 +1,7 @@
 // Command golib là CLI quản lý thư viện sách GoLib.
 //
-// Đọc lệnh từ stdin, mỗi dòng một lệnh: list, shelf, borrow <isbn>, return <isbn>, fees, quit.
+// Đọc lệnh từ stdin, mỗi dòng một lệnh: list, shelf, titles, newest, borrow <isbn>, return <isbn>,
+// member <id>, fees, quit.
 package main
 
 import (
@@ -8,9 +9,12 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/vinhnx-2182/golib/internal/catalog"
+	"github.com/vinhnx-2182/golib/internal/store"
 )
 
 var version = "0.1"
@@ -27,11 +31,30 @@ func main() {
 func run(in io.Reader, out io.Writer) error {
 	fmt.Fprintln(out, banner(version))
 
-	books := []catalog.Book{
-		{ISBN: "9786041000001", Title: "Dế Mèn phiêu lưu ký", Copies: 2, Available: 2},
-		{ISBN: "9786041000002", Title: "Số Đỏ", Copies: 1, Available: 0},
-		{ISBN: "9786041000003", Title: "Tắt đèn", Copies: 3, Available: 3},
+	// Repo là nguồn dữ liệu chính; isbns giữ thứ tự hiển thị vì map không có thứ tự.
+	bookRepo := store.NewRepo[string, catalog.Book]()
+	var isbns []string
+	for _, b := range []catalog.Book{
+		{ISBN: "9786041000001", Title: "Dế Mèn phiêu lưu ký", Copies: 2, Available: 2, Year: 1941},
+		{ISBN: "9786041000002", Title: "Số Đỏ", Copies: 1, Available: 0, Year: 1936},
+		{ISBN: "9786041000003", Title: "Tắt đèn", Copies: 3, Available: 3, Year: 1939},
+	} {
+		bookRepo.Put(b.ISBN, b)
+		isbns = append(isbns, b.ISBN)
 	}
+	// books dựng lại slice theo thứ tự isbns từ trạng thái hiện tại của bookRepo.
+	books := func() []catalog.Book {
+		return catalog.Map(isbns, func(isbn string) catalog.Book {
+			b, _ := bookRepo.Get(isbn)
+			return b
+		})
+	}
+
+	memberRepo := store.NewRepo[int, catalog.Member]()
+	memberRepo.Put(1, catalog.Member{
+		ID: 1, Name: "Nguyễn Văn An", Email: "an@example.com",
+		JoinedAt: time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC),
+	})
 
 	sc := bufio.NewScanner(in)
 loop:
@@ -45,32 +68,65 @@ loop:
 		switch cmd {
 		case "list":
 			// Indexed cho (stt từ 1, tên); stt-1 chính là vị trí của sách trong slice.
-			for stt, title := range catalog.Indexed(books) {
-				b := books[stt-1]
+			all := books()
+			for stt, title := range catalog.Indexed(all) {
+				b := all[stt-1]
 				fmt.Fprintf(out, "%d. %s [%s] còn %d/%d\n", stt, title, b.ISBN, b.Available, b.Copies)
 			}
 		case "shelf":
-			for b := range catalog.OnShelf(books) {
+			for b := range catalog.OnShelf(books()) {
 				fmt.Fprintf(out, "%s [%s] còn %d/%d\n", b.Title, b.ISBN, b.Available, b.Copies)
+			}
+		case "titles":
+			onShelf := catalog.Filter(books(), func(b catalog.Book) bool { return b.Available > 0 })
+			for _, title := range catalog.Map(onShelf, func(b catalog.Book) string { return b.Title }) {
+				fmt.Fprintln(out, title)
+			}
+		case "newest":
+			all := books()
+			newest, ok := catalog.MaxOf(catalog.Map(all, func(b catalog.Book) int { return b.Year }))
+			if !ok {
+				fmt.Fprintln(out, "chưa có sách")
+				continue
+			}
+			for _, b := range catalog.Filter(all, func(b catalog.Book) bool { return b.Year == newest }) {
+				fmt.Fprintf(out, "mới nhất: %s (%d)\n", b.Title, b.Year)
+			}
+		case "member":
+			if len(args) == 0 {
+				fmt.Fprintln(out, "cách dùng: member <id>")
+				continue
+			}
+			id, err := strconv.Atoi(args[0])
+			if err != nil {
+				fmt.Fprintf(out, "id không hợp lệ: %q\n", args[0])
+				continue
+			}
+			if m, ok := memberRepo.Get(id); ok {
+				fmt.Fprintf(out, "bạn đọc #%d: %s <%s>\n", m.ID, m.Name, m.Email)
+			} else {
+				fmt.Fprintln(out, "không tìm thấy bạn đọc:", id)
 			}
 		case "borrow", "return":
 			if len(args) == 0 {
 				fmt.Fprintf(out, "cách dùng: %s <isbn>\n", cmd)
 				continue
 			}
-			b := findBook(books, args[0])
+			b, found := bookRepo.Get(args[0])
 			switch {
-			case b == nil:
+			case !found:
 				fmt.Fprintln(out, "không tìm thấy:", args[0])
 			case cmd == "borrow" && b.Available == 0:
 				fmt.Fprintln(out, "hết sách:", b.Title)
 			case cmd == "borrow":
 				b.Available--
+				bookRepo.Put(b.ISBN, b) // Get trả bản sao, phải Put lại để lưu thay đổi
 				fmt.Fprintln(out, "đã mượn:", b.Title)
 			case b.Available == b.Copies:
 				fmt.Fprintln(out, "không có bản nào đang mượn:", b.Title)
 			default: // return hợp lệ
 				b.Available++
+				bookRepo.Put(b.ISBN, b)
 				fmt.Fprintln(out, "đã trả:", b.Title)
 			}
 		case "fees":
@@ -85,17 +141,6 @@ loop:
 		return fmt.Errorf("đọc lệnh: %w", err)
 	}
 	fmt.Fprintln(out, "tạm biệt")
-	return nil
-}
-
-// findBook trả về con trỏ tới phần tử trong slice có ISBN khớp, hoặc nil nếu không có.
-// Trả con trỏ để người gọi sửa thẳng Available của sách trong slice.
-func findBook(books []catalog.Book, isbn string) *catalog.Book {
-	for i := range books {
-		if books[i].ISBN == isbn {
-			return &books[i]
-		}
-	}
 	return nil
 }
 

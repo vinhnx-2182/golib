@@ -59,6 +59,32 @@ func TestRun(t *testing.T) {
 			},
 		},
 		{
+			name: "titles chỉ in tên sách còn trên kệ, newest in sách xuất bản mới nhất",
+			in:   "titles\nborrow 9786041000001\nborrow 9786041000001\ntitles\nnewest\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"Dế Mèn phiêu lưu ký",
+				"Tắt đèn",
+				"đã mượn: Dế Mèn phiêu lưu ký",
+				"đã mượn: Dế Mèn phiêu lưu ký",
+				"Tắt đèn",
+				"mới nhất: Dế Mèn phiêu lưu ký (1941)",
+				"tạm biệt",
+			},
+		},
+		{
+			name: "member tra Repo bạn đọc theo ID",
+			in:   "member 1\nmember 9\nmember abc\nmember\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"bạn đọc #1: Nguyễn Văn An <an@example.com>",
+				"không tìm thấy bạn đọc: 9",
+				`id không hợp lệ: "abc"`,
+				"cách dùng: member <id>",
+				"tạm biệt",
+			},
+		},
+		{
 			name: "bảng phí",
 			in:   "fees\nquit\n",
 			want: []string{
