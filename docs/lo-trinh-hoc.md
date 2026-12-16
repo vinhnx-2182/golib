@@ -199,8 +199,37 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [ ] Kiến thức nền tảng (Tầng A)
 - [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
 - [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai6`: chi tiết bài tập ghi thêm khi nhận đề)
-- [ ] Bài tập Tầng B (Nhóm B)
+- [x] Bài tập Tầng A (`bai6`)
+  - [x] Bài 1 – Catalog với slice và chỉ mục ISBN
+    - [x] (a) Trong `internal/catalog` khai báo struct `Book` đúng các trường chuẩn của GoLib và kiểu `Catalog` gồm `books []Book` và `byISBN map[string]int`
+    - [x] (b) Viết `NewCatalog`, `Add` (trả `ErrDuplicate` khi trùng ISBN), `Find(isbn) (Book, bool)`, `Remove(isbn) bool` dùng `slices.IndexFunc` + `slices.Delete` và dựng lại chỉ mục
+    - [x] (c) Viết table-driven test: nạp 5 sách mẫu, thêm trùng ISBN, xoá sách thứ 2, xoá ISBN không tồn tại, rồi `Find` sách thứ 5
+    - [x] Yêu cầu kiểm chứng: `go test -run Catalog -v ./internal/catalog` PASS; `errors.Is(err, ErrDuplicate)` đúng khi thêm trùng; `Remove("9786041000002")` trả `true`, `Remove("000")` trả `false`; sau khi xoá `Find("9786041000005")` vẫn trả đúng sách "Go" và `Len()` bằng 4
+  - [x] Bài 2 – Báo cáo theo thể loại
+    - [x] (a) Viết `CountByGenre() map[Genre]int` và `GroupByGenre() map[Genre][]Book`
+    - [x] (b) Viết `genreName(g Genre) string` bằng `switch` (Fiction, Science, History, Tech)
+    - [x] (c) Thêm lệnh `report` vào CLI in mỗi dòng `<Thể loại>: <số đầu sách>` theo thứ tự Genre tăng dần bằng `slices.Sorted(maps.Keys(...))`
+    - [x] (d) Chạy lệnh hai lần liên tiếp và so sánh output
+    - [x] Yêu cầu kiểm chứng: với 5 sách mẫu, `echo report | go run ./cmd/golib` in đúng 4 dòng theo thứ tự `Fiction: 2`, `Science: 1`, `History: 1`, `Tech: 1` (có thể kèm dòng tiêu đề/kết thúc của menu); chạy hai lần rồi `diff` hai output không có khác biệt; `GroupByGenre()[Fiction]` có đúng 2 phần tử
+  - [x] Bài 3 – Sắp xếp, tìm kiếm và so sánh struct
+    - [x] (a) Viết `SortedByYear() []Book` trả **bản sao** sắp xếp năm giảm dần, cùng năm thì theo tên tăng dần (`slices.SortFunc`, `cmp.Compare`, `cmp.Or`)
+    - [x] (b) Viết `ByAuthor(name string) []Book` trả slice rỗng (không nil) khi không có kết quả
+    - [x] (c) Dùng struct ẩn danh làm bảng test và so sánh `Book` bằng `==` trong test
+    - [x] (d) Kiểm tra thứ tự gốc của catalog không đổi sau khi gọi `SortedByYear`
+    - [x] Yêu cầu kiểm chứng: `go test -v ./internal/catalog` PASS; với 5 sách mẫu, tên sách theo `SortedByYear()` là `[Go Vũ trụ Dế Mèn phiêu lưu ký Số Đỏ Việt sử ký]`, còn thứ tự gốc vẫn bắt đầu bằng "Dế Mèn phiêu lưu ký"; `ByAuthor("không có")` có `len` 0 và khác `nil`; `go vet ./...` sạch
+- [x] Bài tập Tầng B (Nhóm B – Bài 4, 5: aliasing và cấp phát trước)
+  - [x] Bài 4 – Tái hiện và sửa lỗi aliasing
+    - [x] (a) Viết hàm `OnShelf(books []Book) []Book` theo kiểu lọc tại chỗ `out := books[:0]` như mục 3.1 (trong repo `OnShelf` đã là iterator của Bài 4 nên đặt tên `OnShelfList`)
+    - [x] (b) Viết test chứng minh lỗi: sau khi gọi, dữ liệu của slice đầu vào bị ghi đè
+    - [x] (c) Sửa hàm để không còn sửa đầu vào (cấp phát slice kết quả mới với `make(..., 0, len(books))` hoặc làm trên `slices.Clone`)
+    - [x] (d) Viết thêm test cho tình huống `append` trên slice con: dùng full slice expression `s[:n:n]` để bảo đảm `append` không ghi vào mảng nền gốc
+    - [x] Yêu cầu kiểm chứng: trước khi sửa, test chứng minh lỗi thất bại đúng như dự đoán (phần tử thứ hai của đầu vào bị thay bằng sách khác); sau khi sửa, `go test -run OnShelf -v ./internal/catalog` PASS và đầu vào giữ nguyên (so sánh bằng `slices.Equal` với bản sao lưu trước khi gọi); `go vet ./...` sạch
+  - [x] Bài 5 – Cấp phát trước và benchmark
+    - [x] (a) Viết `TitlesGrow` (không cấp phát trước) và `TitlesPrealloc` (`make([]string, 0, len(books))`); `IndexByISBN` với gợi ý dung lượng map
+    - [x] (b) Tạo dữ liệu 1.000 sách trong file test và viết hai benchmark dùng `b.Loop()`
+    - [x] (c) Chạy `go test -bench . -benchmem ./internal/catalog` và ghi lại ns/op, B/op, allocs/op
+    - [x] (d) Giải thích ngắn trong comment vì sao số lần cấp phát khác nhau
+    - [x] Yêu cầu kiểm chứng: kết quả benchmark cho thấy `TitlesPrealloc` có đúng `1 allocs/op` còn `TitlesGrow` có số allocs/op lớn hơn hẳn (khoảng 10 trở lên với 1.000 phần tử) và B/op lớn hơn; test thường vẫn PASS khi chạy `go test ./...`
 - [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá

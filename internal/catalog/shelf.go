@@ -26,3 +26,16 @@ func Indexed(books []Book) iter.Seq2[int, string] {
 		}
 	}
 }
+
+// OnShelfList trả slice mới gồm các sách còn bản cho mượn (Available > 0), theo thứ tự trong books.
+// Kết quả được cấp phát riêng: không dùng chung mảng nền với books nên không sửa đầu vào.
+// (Lọc tại chỗ bằng out := books[:0] thì append ghi đè lên chính mảng của books.)
+func OnShelfList(books []Book) []Book {
+	out := make([]Book, 0, len(books))
+	for _, b := range books {
+		if b.Available > 0 {
+			out = append(out, b)
+		}
+	}
+	return out
+}
