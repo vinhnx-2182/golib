@@ -66,3 +66,52 @@ func TestIndexedBreak(t *testing.T) {
 		t.Errorf("thân vòng lặp chạy %d lần, want 1", runs)
 	}
 }
+
+func TestOnShelfListKeepsInput(t *testing.T) {
+	books := sampleBooks()
+	backup := slices.Clone(books) // bản sao lưu độc lập để so sánh sau khi gọi
+
+	got := OnShelfList(books)
+
+	if want := []string{"Dế Mèn phiêu lưu ký", "Tắt đèn"}; len(got) != len(want) || got[0].Title != want[0] || got[1].Title != want[1] {
+		t.Fatalf("OnShelfList = %v, want tên %v", got, want)
+	}
+	if !slices.Equal(books, backup) {
+		t.Errorf("đầu vào bị sửa:\n got:  %v\n want: %v", books, backup)
+	}
+}
+
+// Slice con books[:2] có cap còn thừa (3), nên append ghi thẳng vào mảng nền của books.
+// Full slice expression books[:2:2] khoá cap = 2: append buộc phải cấp phát mảng mới.
+func TestOnShelfAppendToSubslice(t *testing.T) {
+	extra := Book{ISBN: "9786041000009", Title: "Sách thêm", Copies: 1, Available: 1}
+
+	t.Run("books[:2] append ghi đè mảng nền", func(t *testing.T) {
+		books := sampleBooks()
+		third := books[2]
+		sub := books[:2]
+		_ = append(sub, extra)
+		if books[2] == third {
+			t.Fatal("books[2] không đổi: lỗi aliasing không xảy ra như dự đoán")
+		}
+		if books[2] != extra {
+			t.Errorf("books[2] = %v, want %v (bị append ghi đè)", books[2], extra)
+		}
+	})
+
+	t.Run("books[:2:2] append không đụng mảng nền", func(t *testing.T) {
+		books := sampleBooks()
+		backup := slices.Clone(books)
+		sub := books[:2:2]
+		if cap(sub) != 2 {
+			t.Fatalf("cap(sub) = %d, want 2", cap(sub))
+		}
+		grown := append(sub, extra)
+		if !slices.Equal(books, backup) {
+			t.Errorf("mảng nền bị sửa:\n got:  %v\n want: %v", books, backup)
+		}
+		if len(grown) != 3 || grown[2] != extra {
+			t.Errorf("grown = %v, want 3 phần tử, cuối là sách thêm", grown)
+		}
+	})
+}

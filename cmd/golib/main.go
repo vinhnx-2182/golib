@@ -1,7 +1,7 @@
 // Command golib là CLI quản lý thư viện sách GoLib.
 //
-// Đọc lệnh từ stdin, mỗi dòng một lệnh: list, shelf, titles, newest, borrow <isbn>, return <isbn>,
-// member <id>, fees, quit.
+// Đọc lệnh từ stdin, mỗi dòng một lệnh: list, shelf, titles, newest, report, borrow <isbn>,
+// return <isbn>, member <id>, fees, quit.
 package main
 
 import (
@@ -35,9 +35,11 @@ func run(in io.Reader, out io.Writer) error {
 	bookRepo := store.NewRepo[string, catalog.Book]()
 	var isbns []string
 	for _, b := range []catalog.Book{
-		{ISBN: "9786041000001", Title: "Dế Mèn phiêu lưu ký", Copies: 2, Available: 2, Year: 1941},
-		{ISBN: "9786041000002", Title: "Số Đỏ", Copies: 1, Available: 0, Year: 1936},
-		{ISBN: "9786041000003", Title: "Tắt đèn", Copies: 3, Available: 3, Year: 1939},
+		{ID: 1, ISBN: "9786041000001", Title: "Dế Mèn phiêu lưu ký", Author: "Tô Hoài", Year: 1941, Genre: catalog.Fiction, Copies: 2, Available: 2},
+		{ID: 2, ISBN: "9786041000002", Title: "Số Đỏ", Author: "Vũ Trọng Phụng", Year: 1936, Genre: catalog.Fiction, Copies: 1, Available: 0},
+		{ID: 3, ISBN: "9786041000003", Title: "Vũ trụ", Author: "Stephen Hawking", Year: 2001, Genre: catalog.Science, Copies: 3, Available: 3},
+		{ID: 4, ISBN: "9786041000004", Title: "Việt sử ký", Author: "Ngô Sĩ Liên", Year: 1479, Genre: catalog.History, Copies: 1, Available: 1},
+		{ID: 5, ISBN: "9786041000005", Title: "Go", Author: "Alan Donovan", Year: 2015, Genre: catalog.Tech, Copies: 2, Available: 2},
 	} {
 		bookRepo.Put(b.ISBN, b)
 		isbns = append(isbns, b.ISBN)
@@ -91,6 +93,17 @@ loop:
 			}
 			for _, b := range catalog.Filter(all, func(b catalog.Book) bool { return b.Year == newest }) {
 				fmt.Fprintf(out, "mới nhất: %s (%d)\n", b.Title, b.Year)
+			}
+		case "report":
+			// Dựng Catalog từ trạng thái hiện tại của kho để thống kê theo thể loại.
+			cat := catalog.NewCatalog()
+			for _, b := range books() {
+				if err := cat.Add(b); err != nil {
+					fmt.Fprintln(out, "lỗi:", err)
+				}
+			}
+			for _, line := range catalog.GenreReport(cat.CountByGenre()) {
+				fmt.Fprintln(out, line)
 			}
 		case "member":
 			if len(args) == 0 {
