@@ -1,7 +1,7 @@
 // Command golib là CLI quản lý thư viện sách GoLib.
 //
 // Đọc lệnh từ stdin, mỗi dòng một lệnh: list, shelf, titles, newest, borrow <isbn>, return <isbn>,
-// member <id>, fees, quit.
+// member <id>, fees, demo, describe, tech, quit.
 package main
 
 import (
@@ -131,6 +131,12 @@ loop:
 			}
 		case "fees":
 			printFees(out)
+		case "tech":
+			demoTech(out)
+		case "demo":
+			demoBook(out)
+		case "describe":
+			demoDescribe(out)
 		case "quit":
 			break loop // break trơn chỉ thoát switch, cần nhãn để thoát for
 		default:
@@ -142,6 +148,55 @@ loop:
 	}
 	fmt.Fprintln(out, "tạm biệt")
 	return nil
+}
+
+// demoBook là bài tập method (Bài 7): mượn một sách ba lần để thấy pointer receiver sửa được
+// Available, rồi in sách bằng String và một Genre ngoài khoảng.
+func demoBook(out io.Writer) {
+	b := catalog.Book{
+		ID: 1, ISBN: "9786041000004", Title: "Lập trình Go", Year: 2024,
+		Genre: catalog.Tech, Copies: 2, Available: 2,
+	}
+	for range 3 {
+		fmt.Fprintln(out, b.Borrow())
+	}
+	fmt.Fprintln(out, b)
+	fmt.Fprintln(out, catalog.Genre(9))
+}
+
+// demoDescribe là bài tập type switch và embedding (Bài 7): Describe sáu giá trị khác kiểu,
+// rồi mượn một EBook để thấy method và trường của Book được promote.
+func demoDescribe(out io.Writer) {
+	eb := catalog.EBook{
+		Book: catalog.Book{
+			ID: 2, Title: "Lập trình Go", Year: 2024, Genre: catalog.Tech, Copies: 2, Available: 2,
+		},
+		FileSizeMB: 12,
+	}
+	for _, v := range []any{42, "Go", catalog.Tech, 3.14, nil, eb} {
+		fmt.Fprintln(out, catalog.Describe(v))
+	}
+	eb.Borrow()
+	fmt.Fprintln(out, "Available sau Borrow:", eb.Available)
+}
+
+// demoTech là bài tập Tầng B (Bài 7): nạp sách vào MemoryStore, lọc sách Tech còn trên kệ
+// rồi dùng generic method Shelf.Map lấy tiêu đề ([]string) và năm ([]int).
+func demoTech(out io.Writer) {
+	s := store.NewMemoryStore()
+	for _, b := range []catalog.Book{
+		{Title: "Go", Year: 2015, Genre: catalog.Tech, Copies: 1, Available: 1},
+		{Title: "Số Đỏ", Year: 1936, Genre: catalog.Fiction, Copies: 1, Available: 1},
+		{Title: "Rust", Year: 2018, Genre: catalog.Tech, Copies: 2, Available: 1},
+		{Title: "SQL", Year: 2012, Genre: catalog.Tech, Copies: 1, Available: 0},
+	} {
+		s.Add(b)
+	}
+	tech := Shelf(s.List()).Filter(func(b catalog.Book) bool {
+		return b.Genre == catalog.Tech && b.IsAvailable()
+	})
+	fmt.Fprintln(out, tech.Map(func(b catalog.Book) string { return b.Title }), tech.Map(func(b catalog.Book) int { return b.Year }))
+	fmt.Fprintln(out, store.Report(s))
 }
 
 // printFees in bảng phí trễ hạn cho 0, 5, 10, 15, 20, 25 ngày.

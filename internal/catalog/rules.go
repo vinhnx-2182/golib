@@ -1,15 +1,5 @@
 package catalog
 
-// Genre là thể loại của đầu sách.
-type Genre int
-
-const (
-	Fiction Genre = iota
-	Science
-	History
-	Tech
-)
-
 // Quy tắc nghiệp vụ của thư viện (hồ sơ mục 2.5).
 const (
 	MaxLoans      = 3       // số sách tối đa một bạn đọc mượn cùng lúc

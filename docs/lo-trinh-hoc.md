@@ -209,25 +209,55 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 ## Bài 7 – Method & interface (4 giờ)
 
 - Thực hành GoLib: Method cho Book/Loan, `Store` interface, `MemoryStore`, `Stringer`
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai7`: chi tiết bài tập ghi thêm khi nhận đề)
-- [ ] Bài tập Tầng B (Nhóm B)
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
+- [x] Bài tập Tầng A (`bai7`)
+  - [x] Bài 1 – Method cho Genre, Book và Loan
+    - [x] (a) Trong `internal/catalog` viết `Genre.String()` (trả `Genre(n)` với giá trị ngoài khoảng) và `Genre.Valid()`
+    - [x] (b) Viết `Book.IsAvailable()`, `Book.Label()`, `Book.String()` bằng value receiver; `(*Book).Borrow() bool` và `(*Book).Return()` bằng pointer receiver
+    - [x] (c) Viết `(Loan).IsReturned() bool` dựa trên `ReturnedAt != nil` và `(*Loan).MarkReturned(t time.Time)`
+    - [x] (d) Trong `cmd/golib/main.go` tạo sách `ID: 1, Genre: catalog.Tech, Copies: 2, Available: 2`, gọi `Borrow()` ba lần và in từng kết quả (chạy bằng lệnh `demo` của menu, vì `main` đọc lệnh từ stdin)
+    - [x] Yêu cầu kiểm chứng: `echo demo | go run ./cmd/golib` in lần lượt `true true false` (mỗi giá trị một dòng), rồi `#1 Lập trình Go (2024) [Tech] 0/2` và `Genre(9)`; `go vet ./...` không có cảnh báo
+  - [x] Bài 2 – Store interface và MemoryStore
+    - [x] (a) Tạo `internal/store/store.go` với `Store` interface (`Add`, `Get`, `Update`, `List`) và `MemoryStore` + `NewMemoryStore()`
+    - [x] (b) Viết `CountAvailable(s Store) int` (đếm số đầu sách còn bản trên kệ)
+    - [x] (c) Viết test table-driven: `Add` cấp ID 1, 2, 3; `Get` ID không tồn tại trả `ok == false`; `Update` ID lạ trả `false`; `List` sắp xếp theo ID
+    - [x] (d) Thử tạm dòng `var _ Store = MemoryStore{}`, chạy `go build ./...`, ghi lại thông báo rồi xoá dòng đó (giữ lại dạng đúng `var _ Store = (*MemoryStore)(nil)`)
+    - [x] Yêu cầu kiểm chứng: `go test ./internal/store -v` PASS với ít nhất 4 test con; thông báo lỗi ở bước (d): `cannot use MemoryStore{} (value of struct type MemoryStore) as Store value in variable declaration: MemoryStore does not implement Store (method Add has pointer receiver)`
+  - [x] Bài 3 – Type switch và embedding
+    - [x] (a) Viết `Describe(v any) string` với các nhánh `nil`, `int`, `string`, `fmt.Stringer`, `default`
+    - [x] (b) Khai báo `EBook` nhúng `Book` và thêm `FileSizeMB int`; `EBook.String()` in thêm dung lượng
+    - [x] (c) In `Describe` cho `42`, `"Go"`, `catalog.Tech`, `3.14`, `nil`, một `EBook` (lệnh `describe` của menu); gọi `eb.Borrow()` rồi in `eb.Available`
+    - [x] Yêu cầu kiểm chứng: `echo describe | go run ./cmd/golib` in đủ 6 dòng `int 42`, `string "Go"`, `Stringer Tech`, `kiểu khác float64`, `nil`, `Stringer ... [ebook 12MB]`; sau `Borrow()` `Available` giảm đúng 1; chương trình không panic
+- [x] Bài tập Tầng B (Nhóm B)
+  - [x] Bài 4 – Interface nhỏ, kiểm tra lúc biên dịch và fake
+    - [x] (a) Tách `Store` thành `BookReader` (`Get`, `List`) và `BookWriter` (`Add`, `Update`) rồi ghép lại bằng embedding interface
+    - [x] (b) Viết `Report(r BookReader) string` và `fakeReader` trong file `_test.go` (`internal/store/report_test.go`)
+    - [x] (c) Thêm `var _ Store = (*MemoryStore)(nil)` (trong `memory.go`) và `var _ fmt.Stringer = Genre(0)` (trong `genre.go`)
+    - [x] (d) Đổi tạm method `List` thành `All` trong `MemoryStore`, chạy `go build ./...`, ghi lại lỗi rồi hoàn tác
+    - [x] Yêu cầu kiểm chứng: `go test ./internal/store -run TestReport -v` PASS mà không dùng `MemoryStore`; lỗi ở bước (d): `internal\store\memory.go:17:15: cannot use (*MemoryStore)(nil) (value of type *MemoryStore) as Store value in variable declaration: *MemoryStore does not implement Store (missing method List)`
+  - [x] Bài 5 – Generic method với Go 1.27
+    - [x] (a) `grep "^go " go.mod` in `go 1.27.4` (đã từ 1.27)
+    - [x] (b) Khai báo `type Shelf []catalog.Book` (`cmd/golib/shelf.go`) với generic method `Map[T any]` và method thường `Filter(keep func(catalog.Book) bool) Shelf`
+    - [x] (c) Dùng `Map` lấy danh sách tiêu đề (`[]string`) và năm (`[]int`) của sách `Tech` còn trên kệ (lệnh `tech` của menu)
+    - [x] (d) Thử khai báo interface `TitleMapper` và dòng `var _ TitleMapper = Shelf{}`, ghi lại lỗi rồi xoá
+    - [x] (e) Tạm hạ dòng go bằng `go mod edit -go=1.26.0`, chạy `go build`, ghi lại lỗi rồi nâng lại bằng `go get go@1.27.0`
+    - [x] Yêu cầu kiểm chứng: `printf 'tech\nquit\n' | go run ./cmd/golib` in `[Go Rust] [2015 2018]`; lỗi (d): `cannot use Shelf{} (value of slice type Shelf) as TitleMapper value in variable declaration: Shelf does not implement TitleMapper (wrong type for method Map)`; với `go 1.26.0`, `go build` báo `generic method requires go1.27 or later (-lang was set to go1.26; check go.mod)` (ở `internal/catalog/list.go:20`, vì `List.Map` của bài 5 cũng là generic method); `go get go@1.27.0` in `go: upgraded go 1.26.0 => 1.27.0` và build lại được
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Học cùng AI và tự đánh giá
 - [ ] Commit và push
 
 ## Bài 8 – Xử lý lỗi (4 giờ)
 
 - Thực hành GoLib: `ErrNotFound`, `ErrNoCopies`, `ErrLimitReached`, `%w`, `errors.Is/As`
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
 - [ ] Bài tập Tầng A (`bai8`: chi tiết bài tập ghi thêm khi nhận đề)
 - [ ] Bài tập Tầng B (Nhóm B)
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
 - [ ] Commit và push
