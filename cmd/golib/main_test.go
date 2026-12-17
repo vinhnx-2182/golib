@@ -98,6 +98,44 @@ func TestRun(t *testing.T) {
 				"tạm biệt",
 			},
 		},
+		{
+			name: "demo: method Book/Genre với pointer và value receiver",
+			in:   "demo\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"true",
+				"true",
+				"false",
+				"#1 Lập trình Go (2024) [Tech] 0/2",
+				"Genre(9)",
+				"tạm biệt",
+			},
+		},
+		{
+			name: "describe: type switch và embedding",
+			in:   "describe\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"int 42",
+				`string "Go"`,
+				"Stringer Tech",
+				"kiểu khác float64",
+				"nil",
+				"Stringer #2 Lập trình Go (2024) [Tech] 2/2 [ebook 12MB]",
+				"Available sau Borrow: 1",
+				"tạm biệt",
+			},
+		},
+		{
+			name: "tech: generic method Shelf.Map lấy tiêu đề và năm",
+			in:   "tech\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"[Go Rust] [2015 2018]",
+				"4 đầu sách, 3 còn trên kệ",
+				"tạm biệt",
+			},
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

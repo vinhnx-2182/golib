@@ -33,6 +33,16 @@ go test -run OnShelf -v ./internal/catalog   # Tầng B: iterator OnShelf/Indexe
 printf 'list\nshelf\nquit\n' | go run ./cmd/golib   # shelf chỉ in sách còn trên kệ
 ```
 
+Method & interface (Bài 7): `demo` và `describe` là hai lệnh minh hoạ của menu:
+
+```sh
+printf 'demo\nquit\n' | go run ./cmd/golib      # true, true, false, #1 Lập trình Go (2024) [Tech] 0/2, Genre(9)
+printf 'describe\nquit\n' | go run ./cmd/golib  # 6 dòng Describe + "Available sau Borrow: 1"
+go test -v ./internal/store                      # MemoryStore: Add/Get/Update/List, CountAvailable
+go test ./internal/store -run TestReport -v      # Tầng B: Report dùng fakeReader, không cần MemoryStore
+printf 'tech\nquit\n' | go run ./cmd/golib      # Tầng B: generic method Shelf.Map -> [Go Rust] [2015 2018]
+```
+
 HTTP API (từ Bài 12):
 
 ```sh
