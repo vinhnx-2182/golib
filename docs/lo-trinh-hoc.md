@@ -315,22 +315,52 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
     - [x] (d) Chạy `go vet ./...` với Go 1.27 và đọc cảnh báo
     - [x] Yêu cầu kiểm chứng: `validateBad` in `false`, `validateOK` in `true` và test PASS; `errors.As` với `&CodeError{...}` in `false`, với `CodeError{...}` in `true 422`; với Go 1.27, `go vet ./cmd/golib` báo đúng dòng `fmt.Errorf("handler: %w", &CodeError{422})`: `%w wants operand of error type CodeError, not pointer type *CodeError (defeats errors.Is)`, exit code 1 (đã sửa bằng cách gán `var ptrErr error = &CodeError{422}` rồi bọc `ptrErr`, vet sạch)
 - [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Học cùng AI và tự đánh giá
 - [x] Commit và push
 
 ## Bài 9 – Concurrency (đồng thời) (4 giờ)
 
 - Thực hành GoLib: Nhập sách đồng thời: goroutine, channel, worker pool, `context`, `-race`
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai9`: chi tiết bài tập ghi thêm khi nhận đề)
-- [ ] Bài tập Tầng B (Nhóm B)
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
-- [ ] Commit và push
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
+- [x] Bài tập Tầng A (`bai9`)
+  - [x] Bài 1 – Goroutine và WaitGroup thay cho time.Sleep
+    - [x] (a) Lệnh `import kho-a.csv kho-b.csv kho-c.csv` của `cmd/golib` giả lập đọc bằng cách in tên và `time.Sleep(100 * time.Millisecond)` (`cmd/golib/concurrent.go`; `import` không tham số vẫn là demo Bài 8)
+    - [x] (b) `importGo`: mỗi nguồn một goroutine bằng `wg.Go`, in `xong` sau `wg.Wait()`
+    - [x] (c) `importAdd`: viết lại bằng `wg.Add(1)` + `defer wg.Done()` (lệnh `import` dùng bản này); ghi qua `syncWriter` để nhiều goroutine cùng in một `io.Writer` không bị race
+    - [x] (d) Lệnh `importtime` đo bản tuần tự và bản đồng thời bằng `time.Since`
+    - [x] Yêu cầu kiểm chứng: `import ...` in đủ 3 dòng `đang nhập ...` (thứ tự đổi giữa các lần chạy) rồi `xong` ở dòng cuối; `importtime` in `tuần tự: 300ms`, `đồng thời: 100ms`; `go vet ./cmd/golib ./internal/...` sạch; `go run -race ./cmd/golib import kho-a.csv kho-b.csv kho-c.csv` không có `WARNING: DATA RACE` (cần cgo: đã cài gcc, `CGO_ENABLED=1`)
+  - [x] Bài 2 – Channel, select và context timeout
+    - [x] (a) `gen(lines ...string) <-chan string` đóng channel khi gửi xong, lệnh `gen` in mọi dòng bằng `for range`
+    - [x] (b) `fetchSource(ctx, name, d)` chọn giữa `time.Timer` và `ctx.Done()`, lỗi bọc `ctx.Err()` bằng `%w`
+    - [x] (c) Lệnh `fetch` gọi `fetchSource` với timeout 100ms cho hai nguồn 50ms và 300ms
+    - [x] (d) `select` có `default` đọc channel `notify` rỗng
+    - [x] Yêu cầu kiểm chứng: `printf 'fetch\nquit\n' | go run ./cmd/golib` in `dữ liệu từ kho-a`, `fetch kho-b: context deadline exceeded`, `errors.Is(err, context.DeadlineExceeded): true`, `chưa có thông báo`, rồi `tạm biệt` (thoát bình thường, không deadlock)
+  - [x] Bài 3 – SafeStore, worker pool và race detector
+    - [x] (a) Tạo `internal/importer` với `SafeStore` (`sync.RWMutex`), `parseLine` trả `error` cho dòng sai và `ImportAll(lines, workers, st)`
+    - [x] (b) `TestImportAll` với 1000 dòng (900 ISBN khác nhau) + 2 dòng hỏng, chạy với 1, 4 và 16 worker
+    - [x] (c) `TestCounterRace`: bản `n++` mất lần cộng (`n = 61320, muốn 100000`); với `-race` in `WARNING: DATA RACE` (`Write at ... by goroutine 9` / `Previous write at ... by goroutine 11`) và `testing.go:1867: race detected during execution of test` (exit code 1)
+    - [x] (d) Sửa bộ đếm bằng `atomic.Int64` (`ImportAll` cũng đếm bằng `atomic.Int64`) và chạy lại: PASS
+    - [x] Yêu cầu kiểm chứng: `go test -count=10 -run TestImportAll -v ./internal/importer` PASS cả 10 lần, mỗi lần `added=900 bad=2`; `go test -race -count=10 -run TestImportAll -v ./internal/importer` PASS cả 10 lần với `added=900 bad=2` và không có `WARNING: DATA RACE`; bản `n++` FAIL với `race detected during execution of test`, bản `atomic.Int64` PASS với `-race`
+- [x] Bài tập Tầng B (Nhóm B)
+  - [x] Bài 4 – Pipeline và errgroup tự viết
+    - [x] (a) Viết `gen(ctx, ...)`, `parseStage`, `merge` (`internal/importer/pipeline.go`) và `Pipeline` chạy fan-out 3 giai đoạn parse (lệnh `pipeline` của menu)
+    - [x] (b) Viết `Group` với `WithContext`/`Go`/`Wait` (`internal/importer/group.go`): lỗi đầu tiên được ghi lại rồi mới huỷ ctx
+    - [x] (c) `ImportSources` nhập 3 nguồn giả lập (10ms, 20ms trả lỗi, 1 giờ) bằng `Group`, mỗi nguồn đẩy sách vào `SafeStore` (lệnh `sources`)
+    - [x] (d) So sánh API với `golang.org/x/sync/errgroup` (đọc `go doc` v0.25.0), ba điểm khác: (1) errgroup có `SetLimit(n)`, `Go` chặn khi đủ n goroutine, `Group.Go` không bao giờ chặn; (2) errgroup có `TryGo(f) bool`; (3) errgroup dùng `context.WithCancelCause` nên `context.Cause(ctx)` trả lỗi gốc, `Group` dùng `WithCancel` nên chỉ có `context.Canceled`
+    - [x] Yêu cầu kiểm chứng: `printf 'pipeline\nquit\n' | go run ./cmd/golib` in đủ 3 tiêu đề `C`, `Go`, `Rust` (đã sắp xếp vì thứ tự ra của fan-out không xác định; dòng hỏng bị bỏ); `sources` in `lỗi: kho-b: checksum mismatch` và `TestImportSources` xác nhận `Wait()` trả lỗi đó sau dưới 100ms (kho-c 1 giờ bị huỷ); `go test -race ./internal/importer` PASS
+  - [x] Bài 5 – Test đồng thời với testing/synctest
+    - [x] (a) `TestFetchTimeout` trong `synctest.Test`: timeout 5 giây, kiểm tra `time.Since(start) == 5*time.Second` (đồng hồ giả, chạy `0.00s` thời gian thật)
+    - [x] (b) `TestPipelineCancelNoLeak`: lấy 1 phần tử rồi `cancel()`, bubble không được còn goroutine nào
+    - [x] (c) Xoá tạm nhánh `case <-ctx.Done()` trong `parseStage` (chỉ để `out <- b`), chạy lại rồi hoàn tác
+    - [x] (d) Go 1.27: `TestImportSourcesFailFast` dùng `synctest.Sleep(25 * time.Millisecond)` thay cho cặp `time.Sleep` + `synctest.Wait()`
+    - [x] Yêu cầu kiểm chứng: `go test -race -run "FetchTimeout|NoLeak" -v ./internal/importer` PASS (`0.00s` mỗi test dù timeout là 5 giây); khi bỏ nhánh `ctx.Done()`, `TestPipelineCancelNoLeak` FAIL với `panic: deadlock: main bubble goroutine has exited but blocked goroutines remain` và stack trace có `goroutine 12 [chan send (durable), synctest bubble 1]` trong `parseStage`; hoàn tác thì PASS lại (cả khi chạy với `-race`)
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Học cùng AI và tự đánh giá
+- [x] Commit và push
 
 ## Bài 10 – Làm việc với I/O và file (4 giờ)
 

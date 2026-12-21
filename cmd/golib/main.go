@@ -1,8 +1,8 @@
 // Command golib là CLI quản lý thư viện sách GoLib.
 //
 // Đọc lệnh từ stdin, mỗi dòng một lệnh: list, shelf, titles, newest, report, borrow <isbn>,
-// return <isbn>, member <id>, lend <bookID> <memberID>, validate, import, trap, fees, demo,
-// describe, tech, quit.
+// return <isbn>, member <id>, lend <bookID> <memberID>, validate, import [nguồn...], importtime <nguồn>...,
+// gen, fetch, pipeline, sources, trap, fees, demo, describe, tech, quit.
 package main
 
 import (
@@ -171,7 +171,25 @@ loop:
 		case "validate":
 			demoValidate(out)
 		case "import":
-			demoImport(out)
+			if len(args) == 0 {
+				demoImport(out) // Bài 8: nhập 3 dòng ISBN;Title, recover dòng hỏng
+			} else {
+				importAdd(out, args) // Bài 9: mỗi nguồn một goroutine
+			}
+		case "importtime":
+			if len(args) == 0 {
+				fmt.Fprintln(out, "cách dùng: importtime <nguồn>...")
+				continue
+			}
+			demoTimeImport(out, args)
+		case "gen":
+			demoGen(out)
+		case "fetch":
+			demoFetch(out)
+		case "pipeline":
+			demoPipeline(out)
+		case "sources":
+			demoSources(out)
 		case "fees":
 			printFees(out)
 		case "tech":

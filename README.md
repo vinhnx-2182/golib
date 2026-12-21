@@ -55,6 +55,19 @@ printf 'trap\nquit\n' | go run ./cmd/golib      # Tầng B: nil có kiểu (vali
 go vet ./cmd/golib   # bỏ biến trung gian ở trap.go sẽ báo: %w wants operand of error type CodeError, not pointer type *CodeError
 ```
 
+Concurrency (Bài 9):
+
+```sh
+printf 'import kho-a.csv kho-b.csv kho-c.csv\nquit\n' | go run ./cmd/golib   # 3 dòng "đang nhập" (thứ tự bất kỳ) rồi "xong"
+printf 'importtime kho-a.csv kho-b.csv kho-c.csv\nquit\n' | go run ./cmd/golib   # tuần tự ~300ms, đồng thời ~100ms
+printf 'fetch\nquit\n' | go run ./cmd/golib   # context timeout 100ms: kho-a kịp, kho-b "context deadline exceeded"
+go test -count=10 -run TestImportAll -v ./internal/importer   # added=900 bad=2 mỗi lần
+go test -race -count=10 ./internal/importer                   # -race cần cgo: Windows cài gcc (winget install BrechtSanders.WinLibs.POSIX.UCRT), đặt CGO_ENABLED=1
+printf 'pipeline\nquit\n' | go run ./cmd/golib   # Tầng B: fan-out 3 stage parse -> C, Go, Rust
+printf 'sources\nquit\n' | go run ./cmd/golib    # Tầng B: Group tự viết, kho-b lỗi nên huỷ kho-c (1 giờ)
+go test -run "FetchTimeout|NoLeak" -v ./internal/importer   # Tầng B: testing/synctest, đồng hồ giả
+```
+
 HTTP API (từ Bài 12):
 
 ```sh

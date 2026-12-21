@@ -1,8 +1,10 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestRun(t *testing.T) {
@@ -175,6 +177,33 @@ func TestRun(t *testing.T) {
 			},
 		},
 		{
+			name: "gen: for range trên channel đã đóng",
+			in:   "gen\nquit\n",
+			want: []string{"GoLib v0.1", "dòng 1", "dòng 2", "dòng 3", "tạm biệt"},
+		},
+		{
+			name: "fetch: nguồn 50ms kịp, nguồn 300ms quá hạn 100ms, select default",
+			in:   "fetch\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"dữ liệu từ kho-a",
+				"fetch kho-b: context deadline exceeded",
+				"errors.Is(err, context.DeadlineExceeded): true",
+				"chưa có thông báo",
+				"tạm biệt",
+			},
+		},
+		{
+			name: "pipeline: fan-out 3 stage parse, bỏ dòng hỏng",
+			in:   "pipeline\nquit\n",
+			want: []string{"GoLib v0.1", "C", "Go", "Rust", "tạm biệt"},
+		},
+		{
+			name: "sources: Group trả lỗi kho-b, kho-c bị huỷ",
+			in:   "sources\nquit\n",
+			want: []string{"GoLib v0.1", "lỗi: kho-b: checksum mismatch", "đã nhập 2 sách", "tạm biệt"},
+		},
+		{
 			name: "trap: nil có kiểu và errors.As với value/pointer",
 			in:   "trap\nquit\n",
 			want: []string{
@@ -220,5 +249,43 @@ func TestRun(t *testing.T) {
 				t.Errorf("output sai\n got:\n%s\nwant:\n%s", got, want)
 			}
 		})
+	}
+}
+
+// import với tên nguồn chạy đồng thời nên thứ tự các dòng "đang nhập" không xác định:
+// kiểm tra theo tập hợp, và "xong" phải đứng ngay trước "tạm biệt".
+func TestRunImportSources(t *testing.T) {
+	var out strings.Builder
+	in := "import kho-a.csv kho-b.csv kho-c.csv\nquit\n"
+	start := time.Now()
+	if err := run(strings.NewReader(in), &out); err != nil {
+		t.Fatal(err)
+	}
+	elapsed := time.Since(start)
+
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	if len(lines) != 6 || lines[0] != "GoLib v0.1" || lines[4] != "xong" || lines[5] != "tạm biệt" {
+		t.Fatalf("output = %q", lines)
+	}
+	got := lines[1:4]
+	slices.Sort(got)
+	want := []string{"đang nhập kho-a.csv", "đang nhập kho-b.csv", "đang nhập kho-c.csv"}
+	if !slices.Equal(got, want) {
+		t.Errorf("các dòng đang nhập = %q, muốn %q", got, want)
+	}
+	if elapsed >= 3*readDelay {
+		t.Errorf("mất %v, muốn đồng thời (< %v)", elapsed, 3*readDelay)
+	}
+}
+
+func TestRunImportTime(t *testing.T) {
+	var out strings.Builder
+	if err := run(strings.NewReader("importtime kho-a.csv kho-b.csv kho-c.csv\nimporttime\nquit\n"), &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"tuần tự: 3", "đồng thời: 1", "cách dùng: importtime"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output thiếu %q:\n%s", want, out.String())
+		}
 	}
 }
