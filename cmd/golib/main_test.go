@@ -158,6 +158,57 @@ func TestRun(t *testing.T) {
 				"tạm biệt",
 			},
 		},
+		{
+			name: "lend: lỗi nghiệp vụ ánh xạ sang tiếng Việt, đủ MaxLoans thì từ chối",
+			in:   "lend 99 1\nlend 2 1\nlend 1 1\nlend 3 1\nlend 3 1\nlend 3 1\nlend\nlend x 1\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"thao tác borrow sách book=99 (bạn đọc 1) thất bại: Không tìm thấy sách",
+				"thao tác borrow sách book=2 (bạn đọc 1) thất bại: Sách đã hết bản",
+				"Đã mượn sách book=1 cho bạn đọc 1",
+				"Đã mượn sách book=3 cho bạn đọc 1",
+				"Đã mượn sách book=3 cho bạn đọc 1",
+				"thao tác borrow sách book=3 (bạn đọc 1) thất bại: Đã mượn tối đa 3 cuốn",
+				"cách dùng: lend <bookID> <memberID>",
+				"ID không hợp lệ: x 1",
+				"tạm biệt",
+			},
+		},
+		{
+			name: "trap: nil có kiểu và errors.As với value/pointer",
+			in:   "trap\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"validateBad(sách hợp lệ) == nil: false",
+				"validateOK(sách hợp lệ) == nil: true",
+				"errors.As(&CodeError{422}, CodeError): false",
+				"errors.As(CodeError{422}, CodeError): true 422",
+				"tạm biệt",
+			},
+		},
+		{
+			name: "validate: errors.Join gom ba lỗi, errors.AsType lấy trường đầu tiên",
+			in:   "validate\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"ISBN: must have 13 digits",
+				"Title: is empty",
+				"Available: must be in [0, Copies]",
+				"lỗi đầu tiên ở trường ISBN",
+				"Validate() == nil: true",
+				"tạm biệt",
+			},
+		},
+		{
+			name: "import: recover biến panic của dòng hỏng thành lỗi",
+			in:   "import\nquit\n",
+			want: []string{
+				"GoLib v0.1",
+				"nhập 2/3 dòng, 1 lỗi",
+				`lỗi: parse "bad-line": runtime error: index out of range [1] with length 1`,
+				"tạm biệt",
+			},
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

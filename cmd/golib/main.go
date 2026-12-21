@@ -1,11 +1,13 @@
 // Command golib là CLI quản lý thư viện sách GoLib.
 //
 // Đọc lệnh từ stdin, mỗi dòng một lệnh: list, shelf, titles, newest, report, borrow <isbn>,
-// return <isbn>, member <id>, fees, demo, describe, tech, quit.
+// return <isbn>, member <id>, lend <bookID> <memberID>, validate, import, trap, fees, demo,
+// describe, tech, quit.
 package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -57,6 +59,12 @@ func run(in io.Reader, out io.Writer) error {
 		ID: 1, Name: "Nguyễn Văn An", Email: "an@example.com",
 		JoinedAt: time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC),
 	})
+
+	// lib phục vụ lệnh lend (Bài 8): sách có ID 1, 2, 3 do AddBook cấp, theo thứ tự của books().
+	lib := catalog.NewLibrary()
+	for _, b := range books() {
+		lib.AddBook(b)
+	}
 
 	sc := bufio.NewScanner(in)
 loop:
@@ -142,6 +150,28 @@ loop:
 				bookRepo.Put(b.ISBN, b)
 				fmt.Fprintln(out, "đã trả:", b.Title)
 			}
+		case "lend":
+			if len(args) != 2 {
+				fmt.Fprintln(out, "cách dùng: lend <bookID> <memberID>")
+				continue
+			}
+			bookID, err1 := strconv.Atoi(args[0])
+			memberID, err2 := strconv.Atoi(args[1])
+			if err := errors.Join(err1, err2); err != nil {
+				fmt.Fprintln(out, "ID không hợp lệ:", strings.Join(args, " "))
+				continue
+			}
+			if err := lib.Borrow(bookID, memberID); err != nil {
+				fmt.Fprintln(out, lendFailure(fmt.Errorf("cli: %w", err)))
+			} else {
+				fmt.Fprintf(out, "Đã mượn sách book=%d cho bạn đọc %d\n", bookID, memberID)
+			}
+		case "trap":
+			demoTrap(out)
+		case "validate":
+			demoValidate(out)
+		case "import":
+			demoImport(out)
 		case "fees":
 			printFees(out)
 		case "tech":
@@ -210,6 +240,31 @@ func demoTech(out io.Writer) {
 	})
 	fmt.Fprintln(out, tech.Map(func(b catalog.Book) string { return b.Title }), tech.Map(func(b catalog.Book) int { return b.Year }))
 	fmt.Fprintln(out, store.Report(s))
+}
+
+// demoValidate là bài tập errors.Join (Bài 8): Validate một sách sai ba trường (in đủ ba dòng lỗi
+// rồi lấy lỗi trường đầu tiên bằng errors.AsType) và một sách hợp lệ (Validate() == nil).
+func demoValidate(out io.Writer) {
+	bad := catalog.Book{ISBN: "123", Title: "", Copies: 2, Available: 5}
+	err := bad.Validate()
+	fmt.Fprintln(out, err)
+	if first, ok := catalog.FirstValidationError(err); ok {
+		fmt.Fprintln(out, "lỗi đầu tiên ở trường", first.Field)
+	}
+
+	good := catalog.Book{ISBN: "9786041234567", Title: "Go", Copies: 2, Available: 2}
+	fmt.Fprintln(out, "Validate() == nil:", good.Validate() == nil)
+}
+
+// demoImport là bài tập defer/panic/recover (Bài 8): nhập ba dòng "ISBN;Title", trong đó một dòng
+// hỏng làm parseLine panic; safeParse biến panic thành error nên hai dòng còn lại vẫn nhập được.
+func demoImport(out io.Writer) {
+	lines := []string{"9786041234567;Go", "bad-line", "9786049876543;Rust"}
+	books, errs := importLines(lines)
+	fmt.Fprintf(out, "nhập %d/%d dòng, %d lỗi\n", len(books), len(lines), len(errs))
+	for _, err := range errs {
+		fmt.Fprintln(out, "lỗi:", err)
+	}
 }
 
 // printFees in bảng phí trễ hạn cho 0, 5, 10, 15, 20, 25 ngày.

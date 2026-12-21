@@ -43,6 +43,18 @@ go test ./internal/store -run TestReport -v      # Tầng B: Report dùng fakeRe
 printf 'tech\nquit\n' | go run ./cmd/golib      # Tầng B: generic method Shelf.Map -> [Go Rust] [2015 2018]
 ```
 
+Xử lý lỗi (Bài 8): `lend`, `validate`, `import` là ba lệnh minh hoạ của menu:
+
+```sh
+printf 'lend 99 1\nquit\n' | go run ./cmd/golib   # Không tìm thấy sách (ErrNotFound qua errors.Is)
+go test ./internal/catalog -run TestBorrowErrors -v   # 4 test con: không có sách, hết bản, quá giới hạn, hợp lệ
+printf 'validate\nquit\n' | go run ./cmd/golib   # 3 dòng lỗi từ errors.Join, trường lỗi đầu tiên là ISBN
+printf 'import\nquit\n' | go run ./cmd/golib     # nhập 2/3 dòng, 1 lỗi (recover biến panic thành error)
+printf 'lend 2 1\nquit\n' | go run ./cmd/golib   # Tầng B: LoanError, in book=2 (errors.AsType) và "Sách đã hết bản" (errors.Is)
+printf 'trap\nquit\n' | go run ./cmd/golib      # Tầng B: nil có kiểu (validateBad) và errors.As với CodeError
+go vet ./cmd/golib   # bỏ biến trung gian ở trap.go sẽ báo: %w wants operand of error type CodeError, not pointer type *CodeError
+```
+
 HTTP API (từ Bài 12):
 
 ```sh

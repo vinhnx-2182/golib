@@ -284,8 +284,36 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [x] Kiến thức nền tảng (Tầng A)
 - [x] Kiến thức nâng cao (Tầng B, Nhóm B)
 - [x] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai8`: chi tiết bài tập ghi thêm khi nhận đề)
-- [ ] Bài tập Tầng B (Nhóm B)
+- [x] Bài tập Tầng A (`bai8`)
+  - [x] Bài 1 – Lỗi nghiệp vụ sentinel và test bảng
+    - [x] (a) Khai báo `ErrNotFound`, `ErrNoCopies`, `ErrLimitReached` trong `internal/catalog/errors.go`, dùng lại hằng `MaxLoans` (= 3) của Bài 3
+    - [x] (b) Viết `Library` với `Borrow(bookID, memberID int) error` (`internal/catalog/library.go`), bọc lỗi bằng `%w` kèm ngữ cảnh
+    - [x] (c) Viết `TestBorrowErrors` dạng bảng với 4 trường hợp (không có sách, hết bản, quá giới hạn, hợp lệ) so sánh bằng `errors.Is`
+    - [x] (d) Trong CLI, ánh xạ từng loại lỗi sang câu tiếng Việt bằng `switch` + `errors.Is` (`cmd/golib/errmsg.go`, lệnh `lend <bookID> <memberID>`)
+    - [x] Yêu cầu kiểm chứng: `go test ./internal/catalog -run TestBorrowErrors -v` PASS đủ 4 test con; `printf 'lend 99 1\nquit\n' | go run ./cmd/golib` in `Không tìm thấy sách`; đổi tạm `%w` thành `%v` (nhánh không có sách) thì test con "không có sách" FAIL với `Borrow = borrow book 99 for member 1: not found, muốn errors.Is(err, not found)` (đã hoàn tác)
+  - [x] Bài 2 – Kiểm tra dữ liệu sách bằng errors.Join
+    - [x] (a) Viết `ValidationError` (pointer receiver) và `Book.Validate() error` kiểm tra ISBN 13 ký tự, Title không rỗng, `Copies >= 1`, `0 <= Available <= Copies` (`internal/catalog/validate.go`)
+    - [x] (b) Lệnh `validate` của menu gọi `Validate()` cho một sách sai 3 trường và một sách hợp lệ
+    - [x] (c) Lấy lỗi con đầu tiên bằng `errors.AsType[*ValidationError]` (bọc trong `FirstValidationError`) và in tên trường
+    - [x] Yêu cầu kiểm chứng: `printf 'validate\nquit\n' | go run ./cmd/golib` in đúng 3 dòng `ISBN: must have 13 digits`, `Title: is empty`, `Available: must be in [0, Copies]`, rồi `lỗi đầu tiên ở trường ISBN` và `Validate() == nil: true`; `gofmt -l .` sạch và `go vet` sạch trên `./cmd/golib ./internal/...`
+  - [x] Bài 3 – defer, panic và recover khi nhập dữ liệu
+    - [x] (a) Viết `parseLine` tách dòng `ISBN;Title` (cố ý không kiểm tra độ dài) và `safeParse` dùng `defer` + `recover` + named result (`cmd/golib/ingest.go`)
+    - [x] (b) Lệnh `import` nhập 3 dòng `"9786041234567;Go"`, `"bad-line"`, `"9786049876543;Rust"`, đếm số dòng thành công/lỗi và in từng lỗi
+    - [x] (c) Xoá tạm khối `defer ... recover` và chạy lại để quan sát (đã hoàn tác)
+    - [x] Yêu cầu kiểm chứng: có `recover`, `import` in `nhập 2/3 dòng, 1 lỗi` và lỗi chứa `index out of range [1] with length 1`, thoát bình thường (exit code 0); không có `recover`, in `panic: runtime error: index out of range [1] with length 1` và `exit status 2`
+- [x] Bài tập Tầng B (Nhóm B)
+  - [x] Bài 4 – Kiểu lỗi có ngữ cảnh LoanError
+    - [x] (a) Viết `LoanError` có `Op`, `MemberID`, `BookID`, `Err` và method `Unwrap()` (`internal/catalog/errors.go`)
+    - [x] (b) `Library.Borrow` và `Library.Return` trả `*LoanError` bọc sentinel tương ứng (`Return` là hàm mới)
+    - [x] (c) Ở CLI bọc thêm một lớp `fmt.Errorf("cli: %w", err)` rồi dùng `errors.AsType[*LoanError]` in "thao tác ... sách ... thất bại" (`lendFailure` trong `cmd/golib/errmsg.go`)
+    - [x] (d) Viết `TestLoanErrorIsAndAs`: kiểm tra đồng thời `errors.Is(err, ErrNoCopies)` và `errors.AsType` lấy đúng `BookID`
+    - [x] Yêu cầu kiểm chứng: `go test ./internal/catalog -v` PASS, có `TestLoanErrorIsAndAs` xác nhận cả hai cách phân loại trên cùng một lỗi bọc 2 lớp; `printf 'lend 2 1\nquit\n' | go run ./cmd/golib` in `thao tác borrow sách book=2 (bạn đọc 1) thất bại: Sách đã hết bản`, thành công in `Đã mượn sách book=1 cho bạn đọc 1`
+  - [x] Bài 5 – Săn bẫy: nil có kiểu và bọc *E
+    - [x] (a) Viết `validateBad` (trả `*ValidationError` nil qua `error`) và in `validateBad(sách hợp lệ) == nil` (lệnh `trap`)
+    - [x] (b) Sửa thành `validateOK` trả `nil` tường minh, viết `TestValidateOK` bảo vệ
+    - [x] (c) Viết `CodeError` có `Error()` value receiver, bọc `&CodeError{422}` bằng `%w` và thử `errors.As` với `var ce CodeError`
+    - [x] (d) Chạy `go vet ./...` với Go 1.27 và đọc cảnh báo
+    - [x] Yêu cầu kiểm chứng: `validateBad` in `false`, `validateOK` in `true` và test PASS; `errors.As` với `&CodeError{...}` in `false`, với `CodeError{...}` in `true 422`; với Go 1.27, `go vet ./cmd/golib` báo đúng dòng `fmt.Errorf("handler: %w", &CodeError{422})`: `%w wants operand of error type CodeError, not pointer type *CodeError (defeats errors.Is)`, exit code 1 (đã sửa bằng cách gán `var ptrErr error = &CodeError{422}` rồi bọc `ptrErr`, vet sạch)
 - [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
