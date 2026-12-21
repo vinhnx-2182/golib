@@ -317,7 +317,7 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
-- [ ] Commit và push
+- [x] Commit và push
 
 ## Bài 9 – Concurrency (đồng thời) (4 giờ)
 
