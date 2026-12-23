@@ -5,6 +5,7 @@
 // gen, fetch, pipeline, sources, trap, fees, demo, describe, tech, add <sách>, import <tên trong data/>, init, quit.
 //
 // Cũng chạy được một lệnh từ tham số, ví dụ "golib init" hay "golib import data/import".
+// "golib remote-list --api <url>" in danh sách sách lấy từ server golib-api (chỉ chạy từ tham số).
 // Cờ --remind-every <chu kỳ> (ví dụ 2s, 1h) bật nhắc hạn trả qua log; Ctrl+C để thoát.
 // Catalog được nạp từ data/books.csv khi khởi động và lưu lại khi quit.
 package main
@@ -66,6 +67,10 @@ func start(ctx context.Context, args []string, stdin io.Reader, out io.Writer, d
 	if args[0] == "init" {
 		_, err := initData(out, dataDir)
 		return err
+	}
+	// remote-list lấy sách từ server nên không nạp hay lưu catalog trên máy.
+	if args[0] == "remote-list" {
+		return remoteList(out, args[1:])
 	}
 	return serve(ctx, strings.NewReader(strings.Join(args, " ")+"\nquit\n"), out, dataDir, every)
 }

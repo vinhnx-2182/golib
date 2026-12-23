@@ -10,6 +10,7 @@ cmd/golib-api/    HTTP API (Bài 12–15)
 internal/catalog/ Book, Genre, nghiệp vụ mượn/trả
 internal/store/   Store, MemoryStore, PGStore
 internal/httpapi/ handler, router, middleware
+internal/apiclient/ client gọi HTTP API
 data/books.csv    dữ liệu mẫu
 ```
 
@@ -220,10 +221,16 @@ go run ./cmd/golib --remind-every 2s   # rồi gõ: borrow 1 --date <ngày cách
 HTTP API (từ Bài 12):
 
 ```sh
-go run ./cmd/golib-api
-curl -i localhost:8080/health
-curl -i localhost:8080/books/1
+go run ./cmd/golib-api                # nạp data/books.csv, lắng nghe cổng 8080, Ctrl+C để tắt êm
+curl -i localhost:8080/health         # 200, {"status":"ok"}
+curl -i -X POST localhost:8080/health # 405, Allow: GET, HEAD
+curl -i localhost:8080/books          # mảng JSON id, title, author, available
+curl localhost:8080/debug/slow        # nhấn Ctrl+C ở server trong 3 giây chờ: vẫn nhận "done", server in "đã tắt êm"
+go run ./cmd/golib remote-list --api http://localhost:8080   # danh sách lấy từ server; server tắt thì báo connection refused
+go test ./internal/... -race -v       # TestHealth, TestBooksOverNetwork, TestRun, TestListBooks
 ```
+
+Muốn xem mã thoát của server thì chạy binary (`go build -o bin/golib-api ./cmd/golib-api`), vì `go run` trả mã thoát của chính nó.
 
 Go workspace (Bài 2, Tầng B): `cmd/checkisbn` dùng module `github.com/vinhnx-2182/isbn` đặt cạnh thư mục `golib`, nối bằng `go.work` ở thư mục cha (không dùng `replace`):
 

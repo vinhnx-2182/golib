@@ -441,7 +441,19 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [ ] Kiến thức nền tảng (Tầng A)
 - [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
 - [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai12`: chi tiết bài tập ghi thêm khi nhận đề)
+- [x] Bài tập Tầng A (`bai12`)
+  - [x] Bài 1 – Khung golib-api: `/health`, `GET /books`, timeout và tắt êm
+    - [x] (a) `internal/httpapi`: `NewMux(store.Store)` với `GET /health` và `GET /books` (`id`, `title`, `author`, `available`) qua helper `writeJSON`
+    - [x] (b) `NewServer(addr, h)` đặt đủ `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`, `IdleTimeout`, `MaxHeaderBytes`
+    - [x] (c) `Run(ctx, srv)` và `cmd/golib-api/main.go` dùng `signal.NotifyContext`
+    - [x] (d) Route tạm `GET /debug/slow` ngủ 3 giây rồi trả `done`
+    - [x] Yêu cầu kiểm chứng: `curl -i localhost:8080/health` trả `HTTP/1.1 200 OK`, `Content-Type: application/json`, body `{"status":"ok"}`; `POST` trả `405` kèm `Allow: GET, HEAD`; nhấn Ctrl+C khi `/debug/slow` đang chạy: curl vẫn in `done`, server in `đã tắt êm`, mã thoát 0
+  - [x] Bài 2 – Client có timeout và bộ test httptest
+    - [x] (a) `internal/apiclient`: `ListBooks(baseURL)` dùng một `http.Client{Timeout: 5 * time.Second}` dùng chung, đóng body, kiểm `StatusCode`
+    - [x] (b) Lệnh `remote-list --api http://localhost:8080` in danh sách sách lấy từ server
+    - [x] (c) `TestHealth` (NewRecorder), `TestBooksOverNetwork` (NewServer); test client với server trả 404 và handler ngủ lâu hơn timeout 200ms
+    - [x] (d) Chạy toàn bộ test với `-race`
+    - [x] Yêu cầu kiểm chứng: `go test ./internal/... -race -v` PASS; test 404 nhận lỗi chứa `404 Not Found`, test timeout chứa `Client.Timeout exceeded` và xong dưới 1 giây; `remote-list` in đủ 5 sách khi server chạy, in lỗi `connection refused` khi server tắt (Windows trả `connectex: ... actively refused it` nên `ListBooks` thêm cụm này vào đầu lỗi)
 - [ ] Bài tập Tầng B (Nhóm B)
 - [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
