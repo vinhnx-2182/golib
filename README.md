@@ -130,6 +130,18 @@ Kết quả Bài 10 (commit `8345359`):
 
 ![go test ./cmd/golib ./internal/... ở Bài 10](docs/anh/bai10-05-go-test.png)
 
+Kết quả Bài 11 (commit `5419d25`):
+
+![go test ./internal/catalog -run TestLateFee -v ở Bài 11](docs/anh/bai11-01-test-late-fee.png)
+
+![borrow, return với --date và overdue ở Bài 11](docs/anh/bai11-02-date-overdue.png)
+
+![nhắc hạn bằng --remind-every ở Bài 11](docs/anh/bai11-03-nhac-han.png)
+
+![test TestLoop, TestDueSoon với -race ở Bài 11](docs/anh/bai11-04-test-remind-race.png)
+
+![go test ./cmd/golib ./internal/... ở Bài 11](docs/anh/bai11-05-go-test.png)
+
 CLI menu (Bài 4): mỗi dòng một lệnh `list`, `borrow <isbn>`, `return <isbn>`, `fees`, `quit`:
 
 ```sh
