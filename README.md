@@ -143,6 +143,18 @@ Kết quả Bài 11 (commit `5419d25`):
 
 ![go test ./cmd/golib ./internal/... ở Bài 11](docs/anh/bai11-05-go-test.png)
 
+Kết quả Bài 12 (commit `04ca5d7`):
+
+![curl -i /health, POST /health và /books ở Bài 12](docs/anh/bai12-01-curl.png)
+
+![Ctrl+C khi /debug/slow đang chạy ở Bài 12](docs/anh/bai12-02-tat-em.png)
+
+![go run ./cmd/golib remote-list khi server chạy và tắt ở Bài 12](docs/anh/bai12-03-remote-list.png)
+
+![go test ./internal/httpapi ./internal/apiclient -race -v ở Bài 12](docs/anh/bai12-04-test-httptest-race.png)
+
+![go test ./cmd/golib ./internal/... và -race ở Bài 12](docs/anh/bai12-05-go-test.png)
+
 CLI menu (Bài 4): mỗi dòng một lệnh `list`, `borrow <isbn>`, `return <isbn>`, `fees`, `quit`:
 
 ```sh
