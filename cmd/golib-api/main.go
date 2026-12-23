@@ -1,5 +1,5 @@
 // Command golib-api là HTTP JSON API của GoLib, lắng nghe ở cổng 8080.
-// Catalog được nạp từ data/books.csv khi khởi động; Ctrl+C để tắt êm.
+// Catalog được nạp từ data/books.csv khi khởi động và khi gọi POST /admin/reload; Ctrl+C để tắt êm.
 package main
 
 import (
@@ -28,15 +28,19 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-	books, err := store.LoadFile(filepath.Join("data", "books.csv"))
-	if err != nil {
-		return fmt.Errorf("nạp catalog: %w", err)
-	}
-	// MemoryStore không an toàn khi ghi đồng thời; các route hiện chỉ đọc.
 	st := store.NewMemoryStore()
-	for _, b := range books {
-		st.Add(b)
+	// File lỗi thì giữ nguyên catalog đang có.
+	reload := func() (int, error) {
+		books, err := store.LoadFile(filepath.Join("data", "books.csv"))
+		if err != nil {
+			return 0, fmt.Errorf("nạp catalog: %w", err)
+		}
+		st.Replace(books)
+		return len(books), nil
+	}
+	if _, err := reload(); err != nil {
+		return err
 	}
 	fmt.Println("golib-api lắng nghe ở", addr)
-	return httpapi.Run(ctx, httpapi.NewServer(addr, httpapi.NewMux(st)))
+	return httpapi.Run(ctx, httpapi.NewServer(addr, httpapi.NewHandler(st, reload)))
 }

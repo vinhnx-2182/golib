@@ -242,6 +242,15 @@ go run ./cmd/golib remote-list --api http://localhost:8080   # danh sách lấy 
 go test ./internal/... -race -v       # TestHealth, TestBooksOverNetwork, TestRun, TestListBooks
 ```
 
+Tầng B, chống CSRF: `http.CrossOriginProtection` bọc toàn bộ API, tin cậy origin `https://admin.golib.example`. `/admin/reload` chưa có xác thực (API key làm ở Bài 13).
+
+```sh
+go test ./internal/httpapi -run "TestHealthCtx|TestCSRF" -v
+curl -i -X POST localhost:8080/admin/reload                                  # 200, nạp lại data/books.csv, trả {"books":5}
+curl -i -X POST -H "Sec-Fetch-Site: cross-site" localhost:8080/admin/reload  # 403 Forbidden
+curl -i -H "Sec-Fetch-Site: cross-site" localhost:8080/books                 # 200, GET không bị chặn
+```
+
 Muốn xem mã thoát của server thì chạy binary (`go build -o bin/golib-api ./cmd/golib-api`), vì `go run` trả mã thoát của chính nó.
 
 Go workspace (Bài 2, Tầng B): `cmd/checkisbn` dùng module `github.com/vinhnx-2182/isbn` đặt cạnh thư mục `golib`, nối bằng `go.work` ở thư mục cha (không dùng `replace`):

@@ -2,13 +2,16 @@ package store
 
 import (
 	"slices"
+	"sync"
 
 	"github.com/vinhnx-2182/golib/internal/catalog"
 )
 
 // MemoryStore là Store lưu trong bộ nhớ. Method dùng pointer receiver vì phải sửa map và nextID,
-// nên chỉ *MemoryStore (không phải MemoryStore) thoả Store. Không an toàn khi dùng đồng thời.
+// nên chỉ *MemoryStore (không phải MemoryStore) thoả Store. Từng method an toàn khi gọi đồng thời,
+// nhưng chuỗi Get rồi Update thì không nguyên tử.
 type MemoryStore struct {
+	mu     sync.RWMutex // bảo vệ books và nextID
 	books  map[int]catalog.Book
 	nextID int
 }
@@ -22,6 +25,8 @@ func NewMemoryStore() *MemoryStore {
 }
 
 func (s *MemoryStore) Add(b catalog.Book) catalog.Book {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	b.ID = s.nextID
 	s.nextID++
 	s.books[b.ID] = b
@@ -29,11 +34,15 @@ func (s *MemoryStore) Add(b catalog.Book) catalog.Book {
 }
 
 func (s *MemoryStore) Get(id int) (catalog.Book, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	b, ok := s.books[id]
 	return b, ok
 }
 
 func (s *MemoryStore) Update(b catalog.Book) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if _, ok := s.books[b.ID]; !ok {
 		return false
 	}
@@ -41,7 +50,21 @@ func (s *MemoryStore) Update(b catalog.Book) bool {
 	return true
 }
 
+// Replace thay toàn bộ sách bằng books trong một bước, cấp lại ID từ 1 theo thứ tự của books.
+func (s *MemoryStore) Replace(books []catalog.Book) {
+	m := make(map[int]catalog.Book, len(books))
+	for i, b := range books {
+		b.ID = i + 1
+		m[b.ID] = b
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.books, s.nextID = m, len(books)+1
+}
+
 func (s *MemoryStore) List() []catalog.Book {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	out := make([]catalog.Book, 0, len(s.books))
 	for _, b := range s.books {
 		out = append(out, b)

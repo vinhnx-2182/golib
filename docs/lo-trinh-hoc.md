@@ -454,7 +454,13 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
     - [x] (c) `TestHealth` (NewRecorder), `TestBooksOverNetwork` (NewServer); test client với server trả 404 và handler ngủ lâu hơn timeout 200ms
     - [x] (d) Chạy toàn bộ test với `-race`
     - [x] Yêu cầu kiểm chứng: `go test ./internal/... -race -v` PASS; test 404 nhận lỗi chứa `404 Not Found`, test timeout chứa `Client.Timeout exceeded` và xong dưới 1 giây; `remote-list` in đủ 5 sách khi server chạy, in lỗi `connection refused` khi server tắt (Windows trả `connectex: ... actively refused it` nên `ListBooks` thêm cụm này vào đầu lỗi)
-- [ ] Bài tập Tầng B (Nhóm B)
+- [x] Bài tập Tầng B (Nhóm B)
+  - [x] Bài 3 – Request gắn context và chống CSRF
+    - [x] (a) `Health(ctx, client, url)` bằng `http.NewRequestWithContext` (thời hạn 2 giây) và `NewClient()` dựa trên `DefaultTransport.Clone()` (`internal/httpapi/client.go`)
+    - [x] (b) `TestHealthCtx`: server giả ngủ 3 giây, lỗi thoả `errors.Is(err, context.DeadlineExceeded)` sau khoảng 2 giây
+    - [x] (c) `POST /admin/reload` nạp lại `data/books.csv`; `NewHandler` bọc toàn bộ mux bằng `http.CrossOriginProtection` với trusted origin `https://admin.golib.example`; `MemoryStore` thêm `sync.RWMutex` và `Replace` vì reload ghi trong lúc request khác đang đọc
+    - [x] (d) `TestCSRF` dạng bảng: 4 ca của đề và ca `GET /books` cross-site
+    - [x] Yêu cầu kiểm chứng: `go test ./internal/httpapi -run "TestHealthCtx|TestCSRF" -v` PASS với mã lần lượt 403, 200, 200, 200; `curl` POST kèm `Sec-Fetch-Site: cross-site` trả `403 Forbidden`, bỏ header thì 200; `GET /books` kèm header đó vẫn 200
 - [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
