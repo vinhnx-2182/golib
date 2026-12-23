@@ -155,6 +155,14 @@ Kết quả Bài 12 (commit `04ca5d7`):
 
 ![go test ./cmd/golib ./internal/... và -race ở Bài 12](docs/anh/bai12-05-go-test.png)
 
+Kết quả Bài 12, Tầng B (commit `cbb1b73`):
+
+![go test ./internal/httpapi -run "TestHealthCtx|TestCSRF" -v ở Bài 12](docs/anh/bai12-06-health-csrf.png)
+
+![curl /admin/reload và /books với Sec-Fetch-Site ở Bài 12](docs/anh/bai12-07-curl-csrf.png)
+
+![go test ./cmd/golib ./internal/... và -race sau Tầng B ở Bài 12](docs/anh/bai12-08-go-test.png)
+
 CLI menu (Bài 4): mỗi dòng một lệnh `list`, `borrow <isbn>`, `return <isbn>`, `fees`, `quit`:
 
 ```sh
