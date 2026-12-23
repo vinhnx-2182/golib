@@ -438,9 +438,9 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 ## Bài 12 – net/http: server & client (2 giờ)
 
 - Thực hành GoLib: `cmd/golib-api`: `GET /health`, `GET /books`, timeout, graceful shutdown
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
 - [x] Bài tập Tầng A (`bai12`)
   - [x] Bài 1 – Khung golib-api: `/health`, `GET /books`, timeout và tắt êm
     - [x] (a) `internal/httpapi`: `NewMux(store.Store)` với `GET /health` và `GET /books` (`id`, `title`, `author`, `available`) qua helper `writeJSON`
@@ -461,10 +461,10 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
     - [x] (c) `POST /admin/reload` nạp lại `data/books.csv`; `NewHandler` bọc toàn bộ mux bằng `http.CrossOriginProtection` với trusted origin `https://admin.golib.example`; `MemoryStore` thêm `sync.RWMutex` và `Replace` vì reload ghi trong lúc request khác đang đọc
     - [x] (d) `TestCSRF` dạng bảng: 4 ca của đề và ca `GET /books` cross-site
     - [x] Yêu cầu kiểm chứng: `go test ./internal/httpapi -run "TestHealthCtx|TestCSRF" -v` PASS với mã lần lượt 403, 200, 200, 200; `curl` POST kèm `Sec-Fetch-Site: cross-site` trả `403 Forbidden`, bỏ header thì 200; `GET /books` kèm header đó vẫn 200
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
-- [ ] Commit và push
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Học cùng AI và tự đánh giá
+- [x] Commit và push
 
 ## Bài 13 – Routing & middleware (4 giờ)
 
