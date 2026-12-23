@@ -410,12 +410,30 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [ ] Kiến thức nền tảng (Tầng A)
 - [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
 - [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai11`: chi tiết bài tập ghi thêm khi nhận đề)
-- [ ] Bài tập Tầng B (Nhóm B)
+- [x] Bài tập Tầng A (`bai11`)
+  - [x] Bài 1 – Hạn trả và phí trễ hạn
+    - [x] (a) `internal/catalog/due.go` dùng lại `LoanDays`, `LateFeePerDay`, `MaxLateFee`, `LateFee`; biến `VN` nạp bằng `time.LoadLocation`
+    - [x] (b) `DueDate`, `LateDays` tính theo ngày lịch Việt Nam, không dùng `Truncate(24*time.Hour)`
+    - [x] (c) Test bảng 5 ca, có ca `17:30 UTC` ngày hạn
+    - [x] (d) `go vet` và `go test`
+    - [x] Yêu cầu kiểm chứng: `go test ./internal/catalog -run TestLateFee -v` PASS; 0 ngày/0 đ, 1/5000, 3/15000, 30/100000, ca UTC 17:30 là 1 ngày/5000 đ
+  - [x] Bài 2 – Ngày tháng trên CLI
+    - [x] (a) Cờ `--date YYYY-MM-DD` cho `borrow` và `return`, không có cờ thì dùng `time.Now()`
+    - [x] (b) Parse bằng `time.ParseInLocation(time.DateOnly, s, VN)`, lỗi thì không đổi dữ liệu
+    - [x] (c) In phiếu với ngày `02/01/2006`, giờ `15:04`
+    - [x] (d) Lệnh `overdue` liệt kê phiếu chưa trả đã quá hạn kèm số ngày trễ
+    - [x] Yêu cầu kiểm chứng: `borrow 1 --date 2026-10-08` in hạn trả `22/10/2026`; `return 1 --date 2026-10-25` in `trễ 3 ngày, phí 15000 đ`; `return 1 --date 2026-13-01` in `month out of range`, phiếu vẫn chưa trả
+- [x] Bài tập Tầng B (Nhóm B)
+  - [x] Bài 3 – Nhắc hạn bằng Ticker và test với đồng hồ giả
+    - [x] (a) `Loop(ctx, every, check)` dùng `time.NewTicker` và `DueSoon(due, now, within)` (`internal/remind`)
+    - [x] (b) CLI chạy `Loop` ở goroutine riêng với cờ `--remind-every`, log bằng `slog.Info`, ctx từ `signal.NotifyContext`
+    - [x] (c) `TestLoop` bằng `synctest.Test` (3 lần gọi sau 3h01m), test bảng `TestDueSoon`
+    - [x] (d) Chạy test với `-race`
+    - [x] Yêu cầu kiểm chứng: `TestLoop`, `TestDueSoon` PASS với `-race`, `TestLoop` dưới 1 giây; log `msg="sắp đến hạn"` mỗi 2 giây khi có phiếu sắp đến hạn; tín hiệu ngắt làm chương trình thoát mã 0
 - [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
-- [ ] Commit và push
+- [x] Commit và push
 
 ## Bài 12 – net/http: server & client (2 giờ)
 

@@ -190,6 +190,21 @@ go test -run "Atomic|Outside|Init" -v ./internal/store ./cmd/golib
 
 `import <tên>` chỉ đọc được bên trong `data/` (`os.Root`). Ca thư mục chỉ đọc và symlink trong test bị bỏ qua trên Windows.
 
+Thời gian (Bài 11): `borrow` và `return` nhận ISBN hoặc ID, kèm `--date YYYY-MM-DD` nếu cần (không có thì lấy giờ hiện tại). Ngày tính theo múi giờ `Asia/Ho_Chi_Minh`. Phiếu mượn chỉ lưu trong bộ nhớ, thoát CLI là mất.
+
+```sh
+go test ./internal/catalog -run TestLateFee -v   # hạn trả và phí trễ theo ngày lịch Việt Nam
+printf 'borrow 1 --date 2026-10-08\nreturn 1 --date 2026-10-25\n' | go run ./cmd/golib   # hạn trả 22/10/2026, trễ 3 ngày, phí 15000 đ
+printf 'borrow 1 --date 2026-01-01\noverdue\n' | go run ./cmd/golib                      # phiếu chưa trả đã quá hạn
+```
+
+Tầng B, nhắc hạn trả: `--remind-every` bật vòng nhắc, mỗi chu kỳ ghi log các phiếu mượn trong phiên còn hạn không quá 48 giờ; Ctrl+C để thoát.
+
+```sh
+go test -race -run "TestLoop|TestDueSoon" -v ./internal/remind
+go run ./cmd/golib --remind-every 2s   # rồi gõ: borrow 1 --date <ngày cách đây 13 ngày>
+```
+
 HTTP API (từ Bài 12):
 
 ```sh

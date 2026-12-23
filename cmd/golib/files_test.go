@@ -147,7 +147,7 @@ func TestInit(t *testing.T) {
 	}
 
 	var out strings.Builder
-	if err := start([]string{"init"}, nil, &out, dir); err != nil {
+	if err := start(t.Context(), []string{"init"}, nil, &out, dir); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "books.csv đã tồn tại, bỏ qua") {

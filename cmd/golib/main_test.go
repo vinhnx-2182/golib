@@ -8,6 +8,7 @@ import (
 )
 
 func TestRun(t *testing.T) {
+	fixNow(t)
 	cases := []struct {
 		name string
 		in   string
@@ -20,7 +21,9 @@ func TestRun(t *testing.T) {
 				"GoLib v0.1",
 				"hết sách: Số Đỏ",
 				"đã mượn: Dế Mèn phiêu lưu ký",
+				"phiếu #1: mượn 01/12/2026 09:30, hạn trả 15/12/2026",
 				"đã trả: Dế Mèn phiêu lưu ký",
+				"phiếu #1: trả 01/12/2026 09:30, trễ 0 ngày, phí 0 đ",
 				"không tìm thấy: 123",
 				`lệnh không hợp lệ: "help"`,
 				"tạm biệt",
@@ -49,7 +52,9 @@ func TestRun(t *testing.T) {
 				"Việt sử ký [9786041000004] còn 1/1",
 				"Go [9786041000005] còn 2/2",
 				"đã mượn: Dế Mèn phiêu lưu ký",
+				"phiếu #1: mượn 01/12/2026 09:30, hạn trả 15/12/2026",
 				"đã mượn: Dế Mèn phiêu lưu ký",
+				"phiếu #2: mượn 01/12/2026 09:30, hạn trả 15/12/2026",
 				"Vũ trụ [9786041000003] còn 3/3",
 				"Việt sử ký [9786041000004] còn 1/1",
 				"Go [9786041000005] còn 2/2",
@@ -62,7 +67,7 @@ func TestRun(t *testing.T) {
 			want: []string{
 				"GoLib v0.1",
 				"không có bản nào đang mượn: Vũ trụ",
-				"cách dùng: borrow <isbn>",
+				"cách dùng: borrow <isbn|id> [--date YYYY-MM-DD]",
 				"tạm biệt",
 			},
 		},
@@ -76,7 +81,9 @@ func TestRun(t *testing.T) {
 				"Việt sử ký",
 				"Go",
 				"đã mượn: Dế Mèn phiêu lưu ký",
+				"phiếu #1: mượn 01/12/2026 09:30, hạn trả 15/12/2026",
 				"đã mượn: Dế Mèn phiêu lưu ký",
+				"phiếu #2: mượn 01/12/2026 09:30, hạn trả 15/12/2026",
 				"Vũ trụ",
 				"Việt sử ký",
 				"Go",

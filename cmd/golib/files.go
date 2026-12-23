@@ -22,6 +22,7 @@ type shop struct {
 	st     *store.MemoryStore
 	byISBN *store.Repo[string, int]
 	lib    *catalog.Library
+	loans  []catalog.Loan // phiếu của lệnh borrow, không lưu xuống file
 }
 
 func newShop() *shop {

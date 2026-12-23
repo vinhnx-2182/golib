@@ -1,19 +1,23 @@
 // Command golib là CLI quản lý thư viện sách GoLib.
 //
 // Đọc lệnh từ stdin, mỗi dòng một lệnh: list, shelf, titles, newest, report, borrow <isbn>,
-// return <isbn>, member <id>, lend <bookID> <memberID>, validate, import [nguồn...], importtime <nguồn>...,
+// return <isbn> (kèm --date YYYY-MM-DD nếu cần), overdue, member <id>, lend <bookID> <memberID>, validate, import [nguồn...], importtime <nguồn>...,
 // gen, fetch, pipeline, sources, trap, fees, demo, describe, tech, add <sách>, import <tên trong data/>, init, quit.
 //
 // Cũng chạy được một lệnh từ tham số, ví dụ "golib init" hay "golib import data/import".
+// Cờ --remind-every <chu kỳ> (ví dụ 2s, 1h) bật nhắc hạn trả qua log; Ctrl+C để thoát.
 // Catalog được nạp từ data/books.csv khi khởi động và lưu lại khi quit.
 package main
 
 import (
-	"bufio"
+	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -26,29 +30,55 @@ import (
 var version = "0.1"
 
 func main() {
-	if err := start(os.Args[1:], os.Stdin, os.Stdout, "data"); err != nil {
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
+	if err := start(ctx, os.Args[1:], os.Stdin, os.Stdout, "data"); err != nil {
 		fmt.Fprintln(os.Stderr, "lỗi:", err)
 		os.Exit(1)
 	}
 }
 
-// start chạy menu đọc từ stdin, hoặc một lệnh duy nhất lấy từ args rồi lưu và thoát.
-func start(args []string, stdin io.Reader, out io.Writer, dataDir string) error {
-	if len(args) == 0 {
-		return run(stdin, out, dataDir)
+// start đọc cờ rồi chạy menu từ stdin, hoặc một lệnh duy nhất lấy từ args rồi lưu và thoát.
+func start(ctx context.Context, args []string, stdin io.Reader, out io.Writer, dataDir string) error {
+	flags := flag.NewFlagSet("golib", flag.ContinueOnError)
+	remindEvery := flags.String("remind-every", "", "chu kỳ nhắc hạn trả, ví dụ 2s hoặc 1h")
+	if err := flags.Parse(args); err != nil {
+		return err
 	}
-	// init không đi qua run: run sẽ lưu đè file vừa tạo, hoặc file đang có.
+	var every time.Duration
+	if *remindEvery != "" {
+		var err error
+		if every, err = time.ParseDuration(*remindEvery); err != nil {
+			return fmt.Errorf("--remind-every: %w", err)
+		}
+		if every <= 0 {
+			return fmt.Errorf("--remind-every: %s phải lớn hơn 0", *remindEvery)
+		}
+	}
+
+	args = flags.Args()
+	if len(args) == 0 {
+		return serve(ctx, stdin, out, dataDir, every)
+	}
+	// init không đi qua serve: serve sẽ lưu đè file vừa tạo, hoặc file đang có.
 	if args[0] == "init" {
 		_, err := initData(out, dataDir)
 		return err
 	}
-	return run(strings.NewReader(strings.Join(args, " ")+"\nquit\n"), out, dataDir)
+	return serve(ctx, strings.NewReader(strings.Join(args, " ")+"\nquit\n"), out, dataDir, every)
 }
 
 // run chạy vòng lặp menu: đọc lệnh từ in, ghi kết quả ra out.
 // Dữ liệu nằm trong thư mục dataDir. Dừng khi gặp quit (lưu catalog) hoặc hết dữ liệu vào
 // (không lưu); trả lỗi nếu việc đọc hoặc ghi thất bại.
 func run(in io.Reader, out io.Writer, dataDir string) error {
+	return serve(context.Background(), in, out, dataDir, 0)
+}
+
+// serve là run kèm ctx (huỷ thì thoát, không lưu) và chu kỳ nhắc hạn (0 là không nhắc).
+func serve(ctx context.Context, in io.Reader, out io.Writer, dataDir string, remindEvery time.Duration) error {
 	fmt.Fprintln(out, banner(version))
 
 	booksPath := filepath.Join(dataDir, "books.csv")
@@ -68,10 +98,29 @@ func run(in io.Reader, out io.Writer, dataDir string) error {
 		JoinedAt: time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC),
 	})
 
-	sc := bufio.NewScanner(in)
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel() // dừng goroutine đọc và vòng nhắc khi serve trả về
+	lines, readErr := readLines(ctx, in)
+	reminders := startReminder(ctx, remindEvery)
 loop:
-	for sc.Scan() {
-		fields := strings.Fields(sc.Text())
+	for {
+		var text string
+		select {
+		case <-ctx.Done():
+			break loop
+		case <-reminders:
+			sh.remindDue()
+			continue
+		case line, ok := <-lines:
+			if !ok {
+				if err := <-readErr; err != nil {
+					return fmt.Errorf("đọc lệnh: %w", err)
+				}
+				break loop
+			}
+			text = line
+		}
+		fields := strings.Fields(text)
 		if len(fields) == 0 {
 			continue // dòng trống
 		}
@@ -136,7 +185,7 @@ loop:
 				sh.merge(b)
 			}
 		case "add":
-			sh.addBook(out, strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(sc.Text()), cmd)))
+			sh.addBook(out, strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(text), cmd)))
 		case "member":
 			if len(args) == 0 {
 				fmt.Fprintln(out, "cách dùng: member <id>")
@@ -153,27 +202,9 @@ loop:
 				fmt.Fprintln(out, "không tìm thấy bạn đọc:", id)
 			}
 		case "borrow", "return":
-			if len(args) == 0 {
-				fmt.Fprintf(out, "cách dùng: %s <isbn>\n", cmd)
-				continue
-			}
-			b, found := sh.find(args[0])
-			switch {
-			case !found:
-				fmt.Fprintln(out, "không tìm thấy:", args[0])
-			case cmd == "borrow" && b.Available == 0:
-				fmt.Fprintln(out, "hết sách:", b.Title)
-			case cmd == "borrow":
-				b.Available--
-				sh.st.Update(b) // Get trả bản sao, phải Update để lưu thay đổi
-				fmt.Fprintln(out, "đã mượn:", b.Title)
-			case b.Available == b.Copies:
-				fmt.Fprintln(out, "không có bản nào đang mượn:", b.Title)
-			default: // return hợp lệ
-				b.Available++
-				sh.st.Update(b)
-				fmt.Fprintln(out, "đã trả:", b.Title)
-			}
+			sh.borrowOrReturn(out, cmd, args)
+		case "overdue":
+			sh.overdue(out)
 		case "lend":
 			if len(args) != 2 {
 				fmt.Fprintln(out, "cách dùng: lend <bookID> <memberID>")
@@ -233,9 +264,6 @@ loop:
 		default:
 			fmt.Fprintf(out, "lệnh không hợp lệ: %q\n", cmd)
 		}
-	}
-	if err := sc.Err(); err != nil {
-		return fmt.Errorf("đọc lệnh: %w", err)
 	}
 	fmt.Fprintln(out, "tạm biệt")
 	return nil
