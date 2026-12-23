@@ -22,6 +22,114 @@ go test ./...         # pass
 go test -race ./...   # Nhóm B: sạch
 ```
 
+Kết quả Bài 1 (commit `ba0159e`):
+
+![go run ./cmd/golib ở Bài 1](docs/anh/bai1-01-go-run.png)
+
+![go test ./... ở Bài 1](docs/anh/bai1-02-go-test.png)
+
+Kết quả Bài 2 (commit `770ee76`), `go test` gồm cả `cmd/golib` và `internal/catalog`:
+
+![go run ./cmd/golib ở Bài 2](docs/anh/bai2-01-go-run.png)
+
+![go test ./... ở Bài 2](docs/anh/bai2-02-go-test.png)
+
+Kết quả Bài 3 (commit `d28cf69`, riêng ảnh build ở `d88d2e0`):
+
+![go run ./cmd/golib và ./cmd/typesdemo ở Bài 3](docs/anh/bai3-01-go-run.png)
+
+![go test -run "LateFee|TotalFine|Borrow|Apply" -v ./internal/catalog ở Bài 3](docs/anh/bai3-02-test-phi-con-tro.png)
+
+![closuredemo, ptrdemo và escape analysis ở Bài 3](docs/anh/bai3-03-closure-escape.png)
+
+![go test ./cmd/golib ./internal/... ở Bài 3](docs/anh/bai3-04-go-test.png)
+
+![go build với -ldflags và build chéo ở Bài 3](docs/anh/bai3-05-toolchain-build.png)
+
+Kết quả Bài 4 (commit `1eed0c5`):
+
+![menu mượn/trả ở Bài 4](docs/anh/bai4-01-menu.png)
+
+![bảng phí và TestLateFee ở Bài 4](docs/anh/bai4-02-bang-phi.png)
+
+![list, shelf và TestOnShelf ở Bài 4](docs/anh/bai4-03-iterator-onshelf.png)
+
+![go test ./cmd/golib ./internal/... ở Bài 4](docs/anh/bai4-04-go-test.png)
+
+Kết quả Bài 5 (commit `10019d4`):
+
+![test Filter/Map/MaxOf, lệnh titles và newest ở Bài 5](docs/anh/bai5-01-filter-map-maxof.png)
+
+![go test -v ./internal/store ở Bài 5](docs/anh/bai5-02-repo.png)
+
+![test generic method List.Map và Sum ở Bài 5](docs/anh/bai5-03-generic-method-sum.png)
+
+![go test ./cmd/golib ./internal/... ở Bài 5](docs/anh/bai5-04-go-test.png)
+
+Kết quả Bài 6 (commit `cc06ac6`):
+
+![go test -run Catalog -v ./internal/catalog ở Bài 6](docs/anh/bai6-01-catalog.png)
+
+![echo report | go run ./cmd/golib ở Bài 6](docs/anh/bai6-02-report.png)
+
+![go test -run "Sorted|ByAuthor|OnShelf|Append" -v ./internal/catalog ở Bài 6](docs/anh/bai6-03-sap-xep-aliasing.png)
+
+![go test -bench . -benchmem ./internal/catalog ở Bài 6](docs/anh/bai6-04-benchmark.png)
+
+![go test ./cmd/golib ./internal/... ở Bài 6](docs/anh/bai6-05-go-test.png)
+
+Kết quả Bài 7 (commit `4e853fa`):
+
+![echo demo | go run ./cmd/golib ở Bài 7](docs/anh/bai7-01-demo.png)
+
+![go test ./internal/store -v ở Bài 7](docs/anh/bai7-02-store.png)
+
+![echo describe | go run ./cmd/golib ở Bài 7](docs/anh/bai7-03-describe.png)
+
+![TestReport và lệnh tech ở Bài 7](docs/anh/bai7-04-report-tech.png)
+
+![go test ./cmd/golib ./internal/... ở Bài 7](docs/anh/bai7-05-go-test.png)
+
+Kết quả Bài 8 (commit `e4fce07`):
+
+![TestBorrowErrors và lệnh lend ở Bài 8](docs/anh/bai8-01-borrow-errors.png)
+
+![lệnh validate và import ở Bài 8](docs/anh/bai8-02-validate-import.png)
+
+![TestLoanError và lệnh lend ở Bài 8](docs/anh/bai8-03-loan-error.png)
+
+![lệnh trap và go vet ở Bài 8](docs/anh/bai8-04-nil-co-kieu.png)
+
+![go test ./cmd/golib ./internal/... ở Bài 8](docs/anh/bai8-05-go-test.png)
+
+Kết quả Bài 9 (commit `7756e7e`):
+
+![lệnh import và importtime ở Bài 9](docs/anh/bai9-01-import-dong-thoi.png)
+
+![printf 'fetch\nquit\n' | go run ./cmd/golib ở Bài 9](docs/anh/bai9-02-fetch.png)
+
+![TestImportAll chạy 10 lần ở Bài 9](docs/anh/bai9-03-import-all.png)
+
+![CGO_ENABLED=1 go test -race -count=10 ./internal/importer ở Bài 9](docs/anh/bai9-04-race.png)
+
+![lệnh pipeline và sources ở Bài 9](docs/anh/bai9-05-pipeline-sources.png)
+
+![go test -run "FetchTimeout|NoLeak" -v ./internal/importer ở Bài 9](docs/anh/bai9-06-synctest.png)
+
+![go test ./cmd/golib ./internal/... ở Bài 9](docs/anh/bai9-07-go-test.png)
+
+Kết quả Bài 10 (commit `8345359`):
+
+![go test ./internal/store -run TestCSV -v ở Bài 10](docs/anh/bai10-01-test-csv.png)
+
+![nạp, lưu và report ở Bài 10](docs/anh/bai10-02-nap-luu-report.png)
+
+![import thư mục và sao lưu ở Bài 10](docs/anh/bai10-03-import-thu-muc.png)
+
+![os.Root và lệnh init ở Bài 10](docs/anh/bai10-04-os-root-init.png)
+
+![go test ./cmd/golib ./internal/... ở Bài 10](docs/anh/bai10-05-go-test.png)
+
 CLI menu (Bài 4): mỗi dòng một lệnh `list`, `borrow <isbn>`, `return <isbn>`, `fees`, `quit`:
 
 ```sh
