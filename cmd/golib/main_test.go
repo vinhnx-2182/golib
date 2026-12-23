@@ -242,7 +242,7 @@ func TestRun(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			var out strings.Builder
-			if err := run(strings.NewReader(c.in), &out); err != nil {
+			if err := run(strings.NewReader(c.in), &out, sampleDir(t)); err != nil {
 				t.Fatalf("run trả lỗi: %v", err)
 			}
 			if got, want := out.String(), strings.Join(c.want, "\n")+"\n"; got != want {
@@ -258,7 +258,7 @@ func TestRunImportSources(t *testing.T) {
 	var out strings.Builder
 	in := "import kho-a.csv kho-b.csv kho-c.csv\nquit\n"
 	start := time.Now()
-	if err := run(strings.NewReader(in), &out); err != nil {
+	if err := run(strings.NewReader(in), &out, sampleDir(t)); err != nil {
 		t.Fatal(err)
 	}
 	elapsed := time.Since(start)
@@ -280,7 +280,7 @@ func TestRunImportSources(t *testing.T) {
 
 func TestRunImportTime(t *testing.T) {
 	var out strings.Builder
-	if err := run(strings.NewReader("importtime kho-a.csv kho-b.csv kho-c.csv\nimporttime\nquit\n"), &out); err != nil {
+	if err := run(strings.NewReader("importtime kho-a.csv kho-b.csv kho-c.csv\nimporttime\nquit\n"), &out, sampleDir(t)); err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"tuần tự: 3", "đồng thời: 1", "cách dùng: importtime"} {

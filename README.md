@@ -68,6 +68,20 @@ printf 'sources\nquit\n' | go run ./cmd/golib    # Tầng B: Group tự viết, 
 go test -run "FetchTimeout|NoLeak" -v ./internal/importer   # Tầng B: testing/synctest, đồng hồ giả
 ```
 
+I/O và file (Bài 10): CLI nạp `data/books.csv` khi khởi động và ghi đè file này khi `quit` (hết input mà không `quit` thì không lưu).
+
+```sh
+go test ./internal/store -run TestCSV -v   # đọc/ghi CSV, ca lỗi, round-trip
+printf 'add 9786041000006,Nhà giả kim,Paulo Coelho,1988,Fiction,2\nquit\n' | go run ./cmd/golib   # thêm sách rồi lưu
+printf 'report\nquit\n' | go run ./cmd/golib   # ghi data/report.txt, mỗi sách một dòng
+printf 'import data/import\nquit\n' | go run ./cmd/golib   # nhập mọi .csv trong thư mục, sao lưu vào data/backup
+go run ./cmd/golib init                  # Tầng B: tạo data/books.csv từ dữ liệu mẫu nhúng, đã có thì bỏ qua
+go run ./cmd/golib import ../go.mod      # Tầng B: path escapes from parent
+go test -run "Atomic|Outside|Init" -v ./internal/store ./cmd/golib
+```
+
+`import <tên>` chỉ đọc được bên trong `data/` (`os.Root`). Ca thư mục chỉ đọc và symlink trong test bị bỏ qua trên Windows.
+
 HTTP API (từ Bài 12):
 
 ```sh

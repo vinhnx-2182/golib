@@ -2,7 +2,10 @@
 //
 // Đọc lệnh từ stdin, mỗi dòng một lệnh: list, shelf, titles, newest, report, borrow <isbn>,
 // return <isbn>, member <id>, lend <bookID> <memberID>, validate, import [nguồn...], importtime <nguồn>...,
-// gen, fetch, pipeline, sources, trap, fees, demo, describe, tech, quit.
+// gen, fetch, pipeline, sources, trap, fees, demo, describe, tech, add <sách>, import <tên trong data/>, init, quit.
+//
+// Cũng chạy được một lệnh từ tham số, ví dụ "golib init" hay "golib import data/import".
+// Catalog được nạp từ data/books.csv khi khởi động và lưu lại khi quit.
 package main
 
 import (
@@ -11,6 +14,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -22,49 +26,47 @@ import (
 var version = "0.1"
 
 func main() {
-	if err := run(os.Stdin, os.Stdout); err != nil {
+	if err := start(os.Args[1:], os.Stdin, os.Stdout, "data"); err != nil {
 		fmt.Fprintln(os.Stderr, "lỗi:", err)
 		os.Exit(1)
 	}
 }
 
+// start chạy menu đọc từ stdin, hoặc một lệnh duy nhất lấy từ args rồi lưu và thoát.
+func start(args []string, stdin io.Reader, out io.Writer, dataDir string) error {
+	if len(args) == 0 {
+		return run(stdin, out, dataDir)
+	}
+	// init không đi qua run: run sẽ lưu đè file vừa tạo, hoặc file đang có.
+	if args[0] == "init" {
+		_, err := initData(out, dataDir)
+		return err
+	}
+	return run(strings.NewReader(strings.Join(args, " ")+"\nquit\n"), out, dataDir)
+}
+
 // run chạy vòng lặp menu: đọc lệnh từ in, ghi kết quả ra out.
-// Dừng khi gặp quit hoặc hết dữ liệu vào; trả lỗi nếu việc đọc thất bại.
-func run(in io.Reader, out io.Writer) error {
+// Dữ liệu nằm trong thư mục dataDir. Dừng khi gặp quit (lưu catalog) hoặc hết dữ liệu vào
+// (không lưu); trả lỗi nếu việc đọc hoặc ghi thất bại.
+func run(in io.Reader, out io.Writer, dataDir string) error {
 	fmt.Fprintln(out, banner(version))
 
-	// Repo là nguồn dữ liệu chính; isbns giữ thứ tự hiển thị vì map không có thứ tự.
-	bookRepo := store.NewRepo[string, catalog.Book]()
-	var isbns []string
-	for _, b := range []catalog.Book{
-		{ID: 1, ISBN: "9786041000001", Title: "Dế Mèn phiêu lưu ký", Author: "Tô Hoài", Year: 1941, Genre: catalog.Fiction, Copies: 2, Available: 2},
-		{ID: 2, ISBN: "9786041000002", Title: "Số Đỏ", Author: "Vũ Trọng Phụng", Year: 1936, Genre: catalog.Fiction, Copies: 1, Available: 0},
-		{ID: 3, ISBN: "9786041000003", Title: "Vũ trụ", Author: "Stephen Hawking", Year: 2001, Genre: catalog.Science, Copies: 3, Available: 3},
-		{ID: 4, ISBN: "9786041000004", Title: "Việt sử ký", Author: "Ngô Sĩ Liên", Year: 1479, Genre: catalog.History, Copies: 1, Available: 1},
-		{ID: 5, ISBN: "9786041000005", Title: "Go", Author: "Alan Donovan", Year: 2015, Genre: catalog.Tech, Copies: 2, Available: 2},
-	} {
-		bookRepo.Put(b.ISBN, b)
-		isbns = append(isbns, b.ISBN)
+	booksPath := filepath.Join(dataDir, "books.csv")
+	loaded, err := store.LoadFile(booksPath)
+	if err != nil {
+		return fmt.Errorf("nạp catalog: %w", err)
 	}
-	// books dựng lại slice theo thứ tự isbns từ trạng thái hiện tại của bookRepo.
-	books := func() []catalog.Book {
-		return catalog.Map(isbns, func(isbn string) catalog.Book {
-			b, _ := bookRepo.Get(isbn)
-			return b
-		})
+	sh := newShop()
+	for _, b := range loaded {
+		sh.merge(b)
 	}
+	books := sh.st.List
 
 	memberRepo := store.NewRepo[int, catalog.Member]()
 	memberRepo.Put(1, catalog.Member{
 		ID: 1, Name: "Nguyễn Văn An", Email: "an@example.com",
 		JoinedAt: time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC),
 	})
-
-	// lib phục vụ lệnh lend (Bài 8): sách có ID 1, 2, 3 do AddBook cấp, theo thứ tự của books().
-	lib := catalog.NewLibrary()
-	for _, b := range books() {
-		lib.AddBook(b)
-	}
 
 	sc := bufio.NewScanner(in)
 loop:
@@ -113,6 +115,28 @@ loop:
 			for _, line := range catalog.GenreReport(cat.CountByGenre()) {
 				fmt.Fprintln(out, line)
 			}
+			if err := writeReport(filepath.Join(dataDir, "report.txt"), books()); err != nil {
+				fmt.Fprintln(out, "lỗi ghi báo cáo:", err)
+			}
+		case "init":
+			created, err := initData(out, dataDir)
+			if err != nil {
+				fmt.Fprintln(out, "lỗi:", err)
+				continue
+			}
+			if !created {
+				continue
+			}
+			// Nạp luôn dữ liệu mẫu, nếu không quit sẽ ghi đè nó bằng catalog đang có.
+			seed, err := store.LoadFile(booksPath)
+			if err != nil {
+				return fmt.Errorf("nạp dữ liệu mẫu: %w", err)
+			}
+			for _, b := range seed {
+				sh.merge(b)
+			}
+		case "add":
+			sh.addBook(out, strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(sc.Text()), cmd)))
 		case "member":
 			if len(args) == 0 {
 				fmt.Fprintln(out, "cách dùng: member <id>")
@@ -133,7 +157,7 @@ loop:
 				fmt.Fprintf(out, "cách dùng: %s <isbn>\n", cmd)
 				continue
 			}
-			b, found := bookRepo.Get(args[0])
+			b, found := sh.find(args[0])
 			switch {
 			case !found:
 				fmt.Fprintln(out, "không tìm thấy:", args[0])
@@ -141,13 +165,13 @@ loop:
 				fmt.Fprintln(out, "hết sách:", b.Title)
 			case cmd == "borrow":
 				b.Available--
-				bookRepo.Put(b.ISBN, b) // Get trả bản sao, phải Put lại để lưu thay đổi
+				sh.st.Update(b) // Get trả bản sao, phải Update để lưu thay đổi
 				fmt.Fprintln(out, "đã mượn:", b.Title)
 			case b.Available == b.Copies:
 				fmt.Fprintln(out, "không có bản nào đang mượn:", b.Title)
 			default: // return hợp lệ
 				b.Available++
-				bookRepo.Put(b.ISBN, b)
+				sh.st.Update(b)
 				fmt.Fprintln(out, "đã trả:", b.Title)
 			}
 		case "lend":
@@ -161,7 +185,7 @@ loop:
 				fmt.Fprintln(out, "ID không hợp lệ:", strings.Join(args, " "))
 				continue
 			}
-			if err := lib.Borrow(bookID, memberID); err != nil {
+			if err := sh.lib.Borrow(bookID, memberID); err != nil {
 				fmt.Fprintln(out, lendFailure(fmt.Errorf("cli: %w", err)))
 			} else {
 				fmt.Fprintf(out, "Đã mượn sách book=%d cho bạn đọc %d\n", bookID, memberID)
@@ -171,9 +195,12 @@ loop:
 		case "validate":
 			demoValidate(out)
 		case "import":
-			if len(args) == 0 {
+			switch {
+			case len(args) == 0:
 				demoImport(out) // Bài 8: nhập 3 dòng ISBN;Title, recover dòng hỏng
-			} else {
+			case len(args) == 1:
+				sh.importData(out, dataDir, args[0]) // Bài 10: file hoặc thư mục trong data/
+			default:
 				importAdd(out, args) // Bài 9: mỗi nguồn một goroutine
 			}
 		case "importtime":
@@ -199,6 +226,9 @@ loop:
 		case "describe":
 			demoDescribe(out)
 		case "quit":
+			if err := store.SaveFile(booksPath, books()); err != nil {
+				return fmt.Errorf("lưu catalog: %w", err)
+			}
 			break loop // break trơn chỉ thoát switch, cần nhãn để thoát for
 		default:
 			fmt.Fprintf(out, "lệnh không hợp lệ: %q\n", cmd)

@@ -1,0 +1,6 @@
+id,isbn,title,author,year,genre,copies,available
+1,9786041000001,Dế Mèn phiêu lưu ký,Tô Hoài,1941,Fiction,2,2
+2,9786041000002,Số Đỏ,Vũ Trọng Phụng,1936,Fiction,1,0
+3,9786041000003,Vũ trụ,Stephen Hawking,2001,Science,3,3
+4,9786041000004,Việt sử ký,Ngô Sĩ Liên,1479,History,1,1
+5,9786041000005,Go,Alan Donovan,2015,Tech,2,2

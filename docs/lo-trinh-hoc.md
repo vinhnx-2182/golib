@@ -196,9 +196,9 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 ## Bài 6 – Cấu trúc dữ liệu: array, slice, map, struct (4 giờ)
 
 - Thực hành GoLib: Catalog bằng slice/map/struct: thêm, xoá, tìm, sắp xếp, nhóm theo Genre
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
 - [x] Bài tập Tầng A (`bai6`)
   - [x] Bài 1 – Catalog với slice và chỉ mục ISBN
     - [x] (a) Trong `internal/catalog` khai báo struct `Book` đúng các trường chuẩn của GoLib và kiểu `Catalog` gồm `books []Book` và `byISBN map[string]int`
@@ -230,9 +230,9 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
     - [x] (c) Chạy `go test -bench . -benchmem ./internal/catalog` và ghi lại ns/op, B/op, allocs/op
     - [x] (d) Giải thích ngắn trong comment vì sao số lần cấp phát khác nhau
     - [x] Yêu cầu kiểm chứng: kết quả benchmark cho thấy `TitlesPrealloc` có đúng `1 allocs/op` còn `TitlesGrow` có số allocs/op lớn hơn hẳn (khoảng 10 trở lên với 1.000 phần tử) và B/op lớn hơn; test thường vẫn PASS khi chạy `go test ./...`
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Học cùng AI và tự đánh giá
 - [x] Commit và push
 
 ## Bài 7 – Method & interface (4 giờ)
@@ -365,15 +365,44 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 ## Bài 10 – Làm việc với I/O và file (4 giờ)
 
 - Thực hành GoLib: Đọc/ghi `data/books.csv`, `bufio`, `WalkDir`, `os.Root`, `embed`
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai10`: chi tiết bài tập ghi thêm khi nhận đề)
-- [ ] Bài tập Tầng B (Nhóm B)
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
-- [ ] Commit và push
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
+- [x] Bài tập Tầng A (`bai10`)
+  - [x] Bài 1 – Đọc/ghi catalog CSV qua io.Reader/io.Writer
+    - [x] (a) Trong `internal/store/csv.go` viết `ReadBooks(r io.Reader)` và `WriteBooks(w io.Writer, books)` (`FieldsPerRecord = 8`, lỗi nghiệp vụ kèm số dòng bằng `FieldPos`)
+    - [x] (b) Test bảng `TestCSV` với `strings.NewReader`, `bytes.Buffer`, có ca tên sách chứa dấu phẩy
+    - [x] (c) Ca lỗi: dòng thiếu cột, năm không phải số, thể loại lạ
+    - [x] (d) Kiểm tra round-trip: đọc rồi ghi lại ra đúng chuỗi ban đầu
+    - [x] Yêu cầu kiểm chứng: `go test ./internal/store -run TestCSV -v` PASS; ca thiếu cột chứa `wrong number of fields`; ca năm `abc` ở dòng 4 chứa `dòng 4`; `go vet` sạch
+  - [x] Bài 2 – FileStore: nạp khi khởi động, lưu khi thoát
+    - [x] (a) `LoadFile(path)`: file chưa tồn tại trả catalog rỗng, lỗi khác trả lỗi
+    - [x] (b) `SaveFile(path, books)` dùng `os.Create`, trả cả lỗi của `Close` bằng named result
+    - [x] (c) CLI nạp `data/books.csv` vào `MemoryStore`, lệnh `quit` lưu lại (thêm lệnh `add` để thêm sách)
+    - [x] (d) Lệnh `report` ghi `data/report.txt` qua `bufio.Writer` + `fmt.Fprintln`, kết thúc bằng `Flush`
+    - [x] Yêu cầu kiểm chứng: xoá `data/books.csv` thì `list` rỗng; thêm sách, `quit`, chạy lại `list` thấy sách; `wc -l data/report.txt` bằng số sách; `TestLoadSave` PASS
+  - [x] Bài 3 – Nhập sách từ nhiều file và sao lưu
+    - [x] (a) `FindCSV(root)` bằng `filepath.WalkDir`, bỏ qua thư mục bắt đầu bằng dấu chấm
+    - [x] (b) Lệnh `import <thư-mục>` đọc từng file bằng `ReadBooks`, trùng ISBN thì cộng `Copies`/`Available`
+    - [x] (c) Nhập xong một file thì sao lưu sang `data/backup/` bằng `CopyFile` (`io.Copy`, `os.MkdirAll`)
+    - [x] (d) Mỗi file mở trong một hàm riêng để `defer Close` chạy sau từng file
+    - [x] Yêu cầu kiểm chứng: `import data/import` in `đã nhập 2 sách từ 2 file`; `data/backup` có đúng `a.csv`, `b.csv`; `cmp` không in gì
+- [x] Bài tập Tầng B (Nhóm B)
+  - [x] Bài 4 – os.Root và ghi nguyên tử cho FileStore
+    - [x] (a) Lệnh `import <tên>` chỉ mở file bên trong `data/` qua `os.OpenRoot` và `root.ReadFile`
+    - [x] (b) `SaveFile` ghi bằng `WriteFileAtomic` (file tạm cùng thư mục, `Chmod 0o644`, `Sync`, `Close`, `Rename`)
+    - [x] (c) Test giả lập lỗi: thư mục không tồn tại, thư mục chỉ đọc, file cũ không đổi và không còn `.tmp-*`
+    - [x] Yêu cầu kiểm chứng: `import ../go.mod` in `path escapes from parent`; link trong `data/` trỏ ra ngoài bị từ chối (thử bằng junction trên Windows); ghi lỗi thì `books.csv` giữ nguyên; `ls -l data/books.csv` cho `-rw-r--r--`
+  - [x] Bài 5 – Dữ liệu mẫu nhúng và lệnh init
+    - [x] (a) `internal/store/seed/books.csv` (5 sách) nhúng bằng `//go:embed seed`
+    - [x] (b) Lệnh `init` tạo `data/` và `books.csv` với `O_WRONLY|O_CREATE|O_EXCL`, chép bằng `io.Copy`
+    - [x] (c) File đã tồn tại thì in thông báo, không ghi đè
+    - [x] (d) Build binary, chạy ở thư mục trống
+    - [x] Yêu cầu kiểm chứng: `golib init` tạo file 6 dòng; lần hai in `data/books.csv đã tồn tại, bỏ qua`, `md5sum` không đổi; chạy được khi không có `internal/`
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Học cùng AI và tự đánh giá
+- [x] Commit và push
 
 ## Bài 11 – Làm việc với package time (2 giờ)
 
