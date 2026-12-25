@@ -27,10 +27,19 @@ func (a *API) listBooks(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, catalog.Map(a.Store.List(), toBookJSON))
 }
 
-func (a *API) getBook(w http.ResponseWriter, r *http.Request) {
+// pathID đọc {id} trên đường dẫn; không phải số nguyên dương thì trả 400 cho client và ok == false.
+func pathID(w http.ResponseWriter, r *http.Request) (id int, ok bool) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil || id <= 0 {
 		writeErrorJSON(w, http.StatusBadRequest, "id must be a positive integer")
+		return 0, false
+	}
+	return id, true
+}
+
+func (a *API) getBook(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
 		return
 	}
 	b, ok := a.Store.Get(id)

@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/vinhnx-2182/golib/internal/store"
 )
 
 func TestHealthCtx(t *testing.T) {
@@ -33,7 +31,8 @@ func TestHealthCtx(t *testing.T) {
 		}
 	})
 	t.Run("server khoẻ", func(t *testing.T) {
-		srv := httptest.NewServer(newTestAPI(store.NewMemoryStore()).Routes())
+		a, _ := newTestAPI(t)
+		srv := httptest.NewServer(a.Routes())
 		defer srv.Close()
 		if err := Health(t.Context(), NewClient(), srv.URL+"/health"); err != nil {
 			t.Errorf("Health = %v, muốn nil", err)

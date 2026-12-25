@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -27,7 +28,8 @@ func TestHealth(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			newTestAPI(store.NewMemoryStore()).Routes().ServeHTTP(rec, httptest.NewRequest(c.method, "/health", nil))
+			a, _ := newTestAPI(t)
+			a.Routes().ServeHTTP(rec, httptest.NewRequest(c.method, "/health", nil))
 			if rec.Code != c.status {
 				t.Errorf("status = %d, muốn %d", rec.Code, c.status)
 			}
@@ -63,7 +65,7 @@ func TestBooksOverNetwork(t *testing.T) {
 			for _, b := range c.books {
 				st.Add(b)
 			}
-			srv := httptest.NewServer(newTestAPI(st).Routes())
+			srv := httptest.NewServer(New(st, slog.New(slog.DiscardHandler), nil).Routes())
 			defer srv.Close()
 
 			resp, err := srv.Client().Get(srv.URL + "/books")

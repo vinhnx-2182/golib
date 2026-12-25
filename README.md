@@ -283,6 +283,18 @@ curl -i localhost:8080/debug/panic         # 500 {"error":"internal error"}, ser
 go test ./internal/httpapi -race -v
 ```
 
+Tầng B, nhánh quản trị và router chi: `/admin/` cần API key, có ở cổng 8080 và ở server riêng `127.0.0.1:9090` (chỉ gọi được từ chính máy chạy server). `ChiRoutes()` là bản dùng chi v5 của `Routes()`, chỉ để so sánh trong test; server chạy bằng `ServeMux`.
+
+```sh
+curl -i -H "X-API-Key: k-alice" localhost:8080/admin/stats            # 200; không key trả 401, -X POST trả 405
+curl -i -H "X-API-Key: k-alice" 127.0.0.1:9090/admin/stats            # 200, cùng dữ liệu
+curl -i -X DELETE -H "X-API-Key: k-alice" localhost:8080/admin/books/1   # 204, xoá sách 1
+go test -race -cover ./internal/httpapi/
+go test ./internal/httpapi/ -run TestRoutes -v                        # cùng một bảng cho std/... và chi/...
+```
+
+Chi khác `ServeMux` ở hai điểm: `HEAD` trên route `GET` trả 405, và header `Allow` của 405 là `GET` thay vì `GET, HEAD`.
+
 Muốn xem mã thoát của server thì chạy binary (`go build -o bin/golib-api ./cmd/golib-api`), vì `go run` trả mã thoát của chính nó.
 
 Go workspace (Bài 2, Tầng B): `cmd/checkisbn` dùng module `github.com/vinhnx-2182/isbn` đặt cạnh thư mục `golib`, nối bằng `go.work` ở thư mục cha (không dùng `replace`):

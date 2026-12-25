@@ -6,8 +6,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	"github.com/vinhnx-2182/golib/internal/store"
 )
 
 func TestCSRF(t *testing.T) {
@@ -29,7 +27,8 @@ func TestCSRF(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			reloads := 0
-			h := NewHandler(newTestAPI(store.NewMemoryStore()), func() (int, error) { reloads++; return 5, nil })
+			a, _ := newTestAPI(t)
+			h := NewHandler(a, func() (int, error) { reloads++; return 5, nil })
 			req := httptest.NewRequest(c.method, c.path, nil)
 			for k, v := range c.header {
 				req.Header.Set(k, v)
@@ -48,7 +47,8 @@ func TestCSRF(t *testing.T) {
 }
 
 func TestReloadError(t *testing.T) {
-	h := NewHandler(newTestAPI(store.NewMemoryStore()), func() (int, error) { return 0, errors.New("books.csv hỏng") })
+	a, _ := newTestAPI(t)
+	h := NewHandler(a, func() (int, error) { return 0, errors.New("books.csv hỏng") })
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/admin/reload", nil))
 	if rec.Code != http.StatusInternalServerError {
@@ -56,5 +56,20 @@ func TestReloadError(t *testing.T) {
 	}
 	if strings.Contains(rec.Body.String(), "books.csv") {
 		t.Errorf("body lộ chi tiết lỗi: %s", rec.Body)
+	}
+}
+
+// Server quản trị chỉ có nhánh /admin/ và dùng chung dữ liệu với server public.
+func TestAdminHandler(t *testing.T) {
+	a, _ := newTestAPI(t)
+	h := NewAdminHandler(a)
+	if rec := do(h, "GET", "/books", "k-alice", ""); rec.Code != http.StatusNotFound {
+		t.Errorf("GET /books = %d, muốn 404", rec.Code)
+	}
+	if rec := do(h, "DELETE", "/admin/books/1", "k-alice", ""); rec.Code != http.StatusNoContent {
+		t.Fatalf("DELETE /admin/books/1 = %d, muốn 204", rec.Code)
+	}
+	if rec := do(a.Routes(), "GET", "/books/1", "", ""); rec.Code != http.StatusNotFound {
+		t.Errorf("GET /books/1 sau khi xoá = %d, muốn 404", rec.Code)
 	}
 }

@@ -1,15 +1,11 @@
 package httpapi
 
 import (
-	"bytes"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/vinhnx-2182/golib/internal/store"
 )
 
 func TestChainOrder(t *testing.T) {
@@ -46,8 +42,7 @@ func TestLoggingRecoverer(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			var buf bytes.Buffer
-			a := New(store.NewMemoryStore(), slog.New(slog.NewTextHandler(&buf, nil)), nil)
+			a, buf := newTestAPI(t)
 			rec := do(NewHandler(a, nil), "GET", c.path, "", "")
 			if got := strings.TrimSpace(rec.Body.String()); rec.Code != c.status || got != c.body {
 				t.Errorf("trả %d %s, muốn %d %s", rec.Code, got, c.status, c.body)
@@ -71,7 +66,8 @@ func TestRecovererAbort(t *testing.T) {
 			t.Errorf("recover = %v, muốn http.ErrAbortHandler", v)
 		}
 	}()
-	h := newTestAPI(store.NewMemoryStore()).recoverer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+	a, _ := newTestAPI(t)
+	h := a.recoverer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		panic(http.ErrAbortHandler)
 	}))
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))

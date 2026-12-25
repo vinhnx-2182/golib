@@ -1,4 +1,4 @@
-// Command golib-api là HTTP JSON API của GoLib, lắng nghe ở cổng 8080.
+// Command golib-api là HTTP JSON API của GoLib: server public ở cổng 8080, server quản trị ở 127.0.0.1:9090.
 // Khởi động với 3 sách mẫu, POST /admin/reload thay bằng data/books.csv; Ctrl+C để tắt êm.
 package main
 
@@ -13,10 +13,14 @@ import (
 
 	"github.com/vinhnx-2182/golib/internal/catalog"
 	"github.com/vinhnx-2182/golib/internal/httpapi"
+	"github.com/vinhnx-2182/golib/internal/importer"
 	"github.com/vinhnx-2182/golib/internal/store"
 )
 
-const addr = ":8080"
+const (
+	addr      = ":8080"
+	adminAddr = "127.0.0.1:9090" // chỉ máy này gọi được
+)
 
 // apiKeys ánh xạ API key sang ID bạn đọc. Đây là key mẫu của bài tập, không dùng khi chạy thật.
 var apiKeys = map[string]int{"k-alice": 1, "k-bob": 2}
@@ -53,6 +57,11 @@ func run(ctx context.Context) error {
 		st.Replace(books)
 		return len(books), nil
 	}
-	fmt.Println("golib-api lắng nghe ở", addr)
-	return httpapi.Run(ctx, httpapi.NewServer(addr, httpapi.NewHandler(httpapi.New(st, logger, apiKeys), reload)))
+	api := httpapi.New(st, logger, apiKeys)
+	fmt.Println("golib-api lắng nghe ở", addr, "và", adminAddr, "(quản trị)")
+	// Một server lỗi thì ctx bị huỷ và server kia cũng tắt êm.
+	g, ctx := importer.WithContext(ctx)
+	g.Go(func() error { return httpapi.Run(ctx, httpapi.NewServer(addr, httpapi.NewHandler(api, reload))) })
+	g.Go(func() error { return httpapi.Run(ctx, httpapi.NewServer(adminAddr, httpapi.NewAdminHandler(api))) })
+	return g.Wait()
 }

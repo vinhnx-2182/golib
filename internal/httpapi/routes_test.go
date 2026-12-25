@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"bytes"
+	"cmp"
 	"io"
 	"log/slog"
 	"net/http"
@@ -13,20 +15,18 @@ import (
 	"github.com/vinhnx-2182/golib/internal/store"
 )
 
-// newTestAPI tạo API trên st, bỏ log, với hai key của bài tập.
-func newTestAPI(st store.Store) *API {
-	return New(st, slog.New(slog.DiscardHandler), map[string]int{"k-alice": 1, "k-bob": 2})
-}
-
-// threeBooks là kho có 3 sách, ID 1–3; sách 2 đã hết bản.
-func threeBooks() *store.MemoryStore {
+// newTestAPI tạo API có dữ liệu cố định: 3 sách ID 1–3 (sách 2 đã hết bản) và hai key của bài tập.
+// Log dạng text ghi vào buffer trả về; chỉ đọc buffer khi các request đã xong.
+func newTestAPI(t *testing.T) (*API, *bytes.Buffer) {
+	t.Helper()
 	st := store.NewMemoryStore()
 	st.Replace([]catalog.Book{
 		{ISBN: "9786041000001", Title: "Dế Mèn", Author: "Tô Hoài", Copies: 2, Available: 2},
 		{ISBN: "9786041000002", Title: "Số Đỏ", Author: "Vũ Trọng Phụng", Copies: 1},
 		{ISBN: "9786041000003", Title: "Vũ trụ", Author: "Stephen Hawking", Copies: 3, Available: 3},
 	})
-	return st
+	var buf bytes.Buffer
+	return New(st, slog.New(slog.NewTextHandler(&buf, nil)), map[string]int{"k-alice": 1, "k-bob": 2}), &buf
 }
 
 // do gửi một request vào h; key rỗng thì không có header X-API-Key.
@@ -40,6 +40,8 @@ func do(h http.Handler, method, path, key, body string) *httptest.ResponseRecord
 	return rec
 }
 
+// TestRoutes chạy cùng một bảng trên hai router. chiStatus và chiHeader chỉ điền ở case mà chi
+// cho kết quả khác ServeMux.
 func TestRoutes(t *testing.T) {
 	const alice = "k-alice"
 	cases := []struct {
@@ -47,6 +49,8 @@ func TestRoutes(t *testing.T) {
 		status                        int
 		want                          string // chuỗi phải có trong body
 		header, headerWant            string // header cần kiểm tra và giá trị của nó
+		chiStatus                     int
+		chiHeader                     string
 	}{
 		{name: "sách 1", method: "GET", path: "/books/1", status: 200,
 			want: `{"id":1,"title":"Dế Mèn","author":"Tô Hoài","available":2}`},
@@ -55,7 +59,9 @@ func TestRoutes(t *testing.T) {
 		{name: "id âm", method: "GET", path: "/books/-1", status: 400},
 		{name: "không có sách", method: "GET", path: "/books/99", status: 404, want: `{"error":"not found"}`},
 		{name: "DELETE bị từ chối", method: "DELETE", path: "/books/1", status: 405,
-			header: "Allow", headerWant: "GET, HEAD"},
+			header: "Allow", headerWant: "GET, HEAD", chiHeader: "GET"}, // chi: Allow không có HEAD
+		{name: "HEAD sách 1", method: "HEAD", path: "/books/1", status: 200,
+			chiStatus: 405}, // chi: r.Get không nhận HEAD
 		{name: "route lạ", method: "GET", path: "/authors", status: 404},
 		{name: "GET /books không cần key", method: "GET", path: "/books", status: 200},
 
@@ -77,25 +83,53 @@ func TestRoutes(t *testing.T) {
 			want: `{"error":"no copies available"}`},
 		{name: "mượn sách không có", method: "POST", path: "/loans", key: alice, body: `{"book_id":99}`, status: 404},
 		{name: "mượn, JSON hỏng", method: "POST", path: "/loans", key: alice, body: `x`, status: 400},
+
+		{name: "admin stats", method: "GET", path: "/admin/stats", key: alice, status: 200,
+			want: `{"available":5,"books":3,"loans":0}`},
+		{name: "admin stats không key", method: "GET", path: "/admin/stats", status: 401},
+		{name: "POST admin stats", method: "POST", path: "/admin/stats", key: alice, status: 405,
+			header: "Allow", headerWant: "GET, HEAD", chiHeader: "GET"}, // chi: Allow không có HEAD
+		{name: "admin route lạ", method: "GET", path: "/admin/x", key: alice, status: 404},
+		{name: "admin xoá sách", method: "DELETE", path: "/admin/books/1", key: alice, status: 204},
+		{name: "admin xoá sách không có", method: "DELETE", path: "/admin/books/99", key: alice, status: 404},
+		{name: "admin xoá id sai", method: "DELETE", path: "/admin/books/abc", key: alice, status: 400},
+		{name: "admin xoá không key", method: "DELETE", path: "/admin/books/1", status: 401},
+
+		{name: "panic", method: "GET", path: "/debug/panic", status: 500, want: `{"error":"internal error"}`},
 	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			rec := do(newTestAPI(threeBooks()).Routes(), c.method, c.path, c.key, c.body)
-			if rec.Code != c.status {
-				t.Errorf("status = %d, muốn %d", rec.Code, c.status)
-			}
-			if !strings.Contains(rec.Body.String(), c.want) {
-				t.Errorf("body = %s, muốn chứa %s", rec.Body, c.want)
-			}
-			if got := rec.Header().Get(c.header); got != c.headerWant {
-				t.Errorf("%s = %q, muốn %q", c.header, got, c.headerWant)
-			}
-		})
+	routers := []struct {
+		name  string
+		build func(*API) http.Handler
+	}{
+		{"std", func(a *API) http.Handler { return a.wrap(a.Routes()) }},
+		{"chi", (*API).ChiRoutes},
+	}
+	for _, rt := range routers {
+		for _, c := range cases {
+			t.Run(rt.name+"/"+c.name, func(t *testing.T) {
+				status, headerWant := c.status, c.headerWant
+				if rt.name == "chi" {
+					status, headerWant = cmp.Or(c.chiStatus, status), cmp.Or(c.chiHeader, headerWant)
+				}
+				a, _ := newTestAPI(t)
+				rec := do(rt.build(a), c.method, c.path, c.key, c.body)
+				if rec.Code != status {
+					t.Errorf("status = %d, muốn %d", rec.Code, status)
+				}
+				if !strings.Contains(rec.Body.String(), c.want) {
+					t.Errorf("body = %s, muốn chứa %s", rec.Body, c.want)
+				}
+				if got := rec.Header().Get(c.header); got != headerWant {
+					t.Errorf("%s = %q, muốn %q", c.header, got, headerWant)
+				}
+			})
+		}
 	}
 }
 
 func TestLoanLimit(t *testing.T) {
-	h := newTestAPI(threeBooks()).Routes()
+	a, _ := newTestAPI(t)
+	h := a.Routes()
 	for i, body := range []string{`{"book_id":1}`, `{"book_id":1}`, `{"book_id":3}`} {
 		if rec := do(h, "POST", "/loans", "k-alice", body); rec.Code != http.StatusCreated {
 			t.Fatalf("lần %d: status = %d, muốn 201", i+1, rec.Code)
@@ -113,8 +147,8 @@ func TestLoanLimit(t *testing.T) {
 
 // Nhiều request đồng thời không được mượn quá số bản. Chạy với -race để bắt cả data race.
 func TestLoanConcurrent(t *testing.T) {
-	st := threeBooks()
-	h := newTestAPI(st).Routes()
+	a, _ := newTestAPI(t)
+	h := a.Routes()
 	var wg sync.WaitGroup
 	for range 20 {
 		wg.Go(func() { do(h, "POST", "/loans", "k-alice", `{"book_id":1}`) })
@@ -122,15 +156,15 @@ func TestLoanConcurrent(t *testing.T) {
 	}
 	wg.Wait()
 	for _, id := range []int{1, 3} {
-		if b, _ := st.Get(id); b.Available != 0 {
+		if b, _ := a.Store.Get(id); b.Available != 0 {
 			t.Errorf("sách %d còn %d bản, muốn 0", id, b.Available)
 		}
 	}
 }
 
 func TestReloadClearsLoans(t *testing.T) {
-	st := threeBooks()
-	h := NewHandler(newTestAPI(st), func() (int, error) { return 3, nil })
+	a, _ := newTestAPI(t)
+	h := NewHandler(a, func() (int, error) { return 3, nil })
 	for range 3 {
 		do(h, "POST", "/loans", "k-alice", `{"book_id":3}`)
 	}

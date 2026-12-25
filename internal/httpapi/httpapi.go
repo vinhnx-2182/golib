@@ -33,7 +33,7 @@ func New(st store.Store, log *slog.Logger, keys map[string]int) *API {
 }
 
 // Routes khai báo các route của API. Pattern "GET ..." nhận cả HEAD;
-// method khác được ServeMux trả 405 kèm header Allow. Chỉ hai route ghi cần API key.
+// method khác được ServeMux trả 405 kèm header Allow. Hai route ghi và cả nhánh /admin/ cần API key.
 func (a *API) Routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", a.health)
@@ -41,18 +41,19 @@ func (a *API) Routes() *http.ServeMux {
 	mux.HandleFunc("GET /books/{id}", a.getBook)
 	mux.Handle("POST /books", a.requireKey(http.HandlerFunc(a.createBook)))
 	mux.Handle("POST /loans", a.requireKey(http.HandlerFunc(a.createLoan)))
+	mux.Handle("/admin/", a.adminRoutes())
 
 	// Route tạm để thử tắt êm: request đang chạy phải xong trước khi server thoát.
 	mux.HandleFunc("GET /debug/slow", func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(3 * time.Second)
 		io.WriteString(w, "done\n")
 	})
-	// Route tạm để thử middleware recoverer.
-	mux.HandleFunc("GET /debug/panic", func(w http.ResponseWriter, r *http.Request) {
-		panic("boom")
-	})
+	mux.HandleFunc("GET /debug/panic", debugPanic)
 	return mux
 }
+
+// debugPanic là route tạm để thử middleware recoverer.
+func debugPanic(http.ResponseWriter, *http.Request) { panic("boom") }
 
 func (a *API) health(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})

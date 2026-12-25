@@ -50,6 +50,16 @@ func (s *MemoryStore) Update(b catalog.Book) bool {
 	return true
 }
 
+func (s *MemoryStore) Delete(id int) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.books[id]; !ok {
+		return false
+	}
+	delete(s.books, id)
+	return true
+}
+
 // Replace thay toàn bộ sách bằng books trong một bước, cấp lại ID từ 1 theo thứ tự của books.
 func (s *MemoryStore) Replace(books []catalog.Book) {
 	m := make(map[int]catalog.Book, len(books))

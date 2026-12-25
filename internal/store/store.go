@@ -21,6 +21,8 @@ type BookWriter interface {
 	Add(b catalog.Book) catalog.Book
 	// Update ghi đè sách có cùng ID; trả false (và không lưu gì) khi ID chưa có.
 	Update(b catalog.Book) bool
+	// Delete xoá sách theo ID; trả false khi ID không có. ID đã xoá không được cấp lại.
+	Delete(id int) bool
 }
 
 // Store là hợp đồng lưu trữ sách, ghép từ BookReader và BookWriter bằng embedding interface.
