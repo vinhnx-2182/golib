@@ -3,7 +3,6 @@ package httpapi
 import (
 	"bytes"
 	"cmp"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -91,7 +90,7 @@ func TestRoutes(t *testing.T) {
 			want: `{"result":"trả phiếu 42"}`},
 
 		{name: "admin stats", method: "GET", path: "/admin/stats", key: alice, status: 200,
-			want: `{"available":5,"books":3,"loans":0}`},
+			want: `{"books":3,"available":5,"loans":0}`},
 		{name: "admin stats không key", method: "GET", path: "/admin/stats", status: 401},
 		{name: "POST admin stats", method: "POST", path: "/admin/stats", key: alice, status: 405,
 			header: "Allow", headerWant: "GET, HEAD", chiHeader: "GET"}, // chi: Allow không có HEAD
@@ -133,6 +132,16 @@ func TestRoutes(t *testing.T) {
 	}
 }
 
+func TestDeleteBookWithLoans(t *testing.T) {
+	a, _ := newTestAPI(t)
+	h := a.Routes()
+	do(h, "POST", "/loans", "k-alice", `{"book_id":1}`)
+	rec := do(h, "DELETE", "/admin/books/1", "k-alice", "")
+	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "book has loans") {
+		t.Errorf("xoá sách đang có phiếu = %d %s, muốn 409", rec.Code, rec.Body)
+	}
+}
+
 func TestLoanLimit(t *testing.T) {
 	a, _ := newTestAPI(t)
 	h := a.Routes()
@@ -162,21 +171,8 @@ func TestLoanConcurrent(t *testing.T) {
 	}
 	wg.Wait()
 	for _, id := range []int{1, 3} {
-		if b, _ := a.Store.Get(id); b.Available != 0 {
+		if b, _ := a.Store.GetBook(t.Context(), id); b.Available != 0 {
 			t.Errorf("sách %d còn %d bản, muốn 0", id, b.Available)
 		}
-	}
-}
-
-func TestReloadClearsLoans(t *testing.T) {
-	a, _ := newTestAPI(t)
-	h := NewHandler(a, func() (int, error) { return 3, nil })
-	for range 3 {
-		do(h, "POST", "/loans", "k-alice", `{"book_id":3}`)
-	}
-	do(h, "POST", "/admin/reload", "", "")
-	if rec := do(h, "POST", "/loans", "k-alice", `{"book_id":1}`); rec.Code != http.StatusCreated {
-		b, _ := io.ReadAll(rec.Body)
-		t.Errorf("mượn sau reload: %d %s, muốn 201", rec.Code, b)
 	}
 }

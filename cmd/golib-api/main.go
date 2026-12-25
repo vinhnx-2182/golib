@@ -1,9 +1,11 @@
 // Command golib-api là HTTP JSON API của GoLib: server public ở cổng 8080, server quản trị ở 127.0.0.1:9090.
-// Khởi động với 3 sách mẫu, POST /admin/reload thay bằng data/books.csv; Ctrl+C để tắt êm.
+// Dữ liệu nằm trong PostgreSQL ở biến môi trường DATABASE_URL (schema: migrations/). POST /admin/reload thêm
+// các sách còn thiếu từ data/books.csv; Ctrl+C để tắt êm.
 package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -22,41 +24,34 @@ const (
 	adminAddr = "127.0.0.1:9090" // chỉ máy này gọi được
 )
 
-// apiKeys ánh xạ API key sang ID bạn đọc. Đây là key mẫu của bài tập, không dùng khi chạy thật.
+// apiKeys ánh xạ API key sang ID bạn đọc trong bảng members. Đây là key mẫu của bài tập, không dùng khi chạy thật.
 var apiKeys = map[string]int{"k-alice": 1, "k-bob": 2}
-
-// seedBooks là các sách có sẵn khi khởi động, nhận ID 1–3.
-var seedBooks = []catalog.Book{
-	{ISBN: "9786041000001", Title: "Dế Mèn phiêu lưu ký", Author: "Tô Hoài", Year: 1941, Genre: catalog.Fiction, Copies: 2, Available: 2},
-	{ISBN: "9786041000002", Title: "Số Đỏ", Author: "Vũ Trọng Phụng", Year: 1936, Genre: catalog.Fiction, Copies: 1, Available: 0},
-	{ISBN: "9786041000003", Title: "Vũ trụ", Author: "Stephen Hawking", Year: 2001, Genre: catalog.Science, Copies: 3, Available: 3},
-}
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	if err := run(ctx); err != nil {
-		fmt.Fprintln(os.Stderr, "lỗi:", err)
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 	fmt.Println("đã tắt êm")
 }
 
 func run(ctx context.Context) error {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		return errors.New("thiếu biến môi trường DATABASE_URL, ví dụ postgres://golib:secret@localhost:5432/golib?sslmode=disable")
+	}
+	db, err := store.OpenDB(ctx, dsn)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	st := store.NewPGStore(db)
 	// TextHandler in dạng key=value (level=INFO msg=request ...), khác định dạng mặc định của slog.
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	st := store.NewMemoryStore()
-	st.Replace(seedBooks)
-	// File lỗi thì giữ nguyên catalog đang có.
-	reload := func() (int, error) {
-		books, err := store.LoadFile(filepath.Join("data", "books.csv"))
-		if err != nil {
-			return 0, fmt.Errorf("nạp catalog: %w", err)
-		}
-		st.Replace(books)
-		return len(books), nil
-	}
+	reload := func(ctx context.Context) (int, error) { return addMissing(ctx, st, filepath.Join("data", "books.csv")) }
 	api := httpapi.New(st, logger, apiKeys)
 	fmt.Println("golib-api lắng nghe ở", addr, "và", adminAddr, "(quản trị)")
 	// Một server lỗi thì ctx bị huỷ và server kia cũng tắt êm.
@@ -64,4 +59,25 @@ func run(ctx context.Context) error {
 	g.Go(func() error { return httpapi.Run(ctx, httpapi.NewServer(addr, httpapi.NewHandler(api, reload))) })
 	g.Go(func() error { return httpapi.Run(ctx, httpapi.NewServer(adminAddr, httpapi.NewAdminHandler(api))) })
 	return g.Wait()
+}
+
+// addMissing thêm các sách trong file CSV mà ISBN chưa có trong kho, trả số sách đã thêm.
+// Sách đã có thì giữ nguyên, nên gọi lại nhiều lần không mất dữ liệu.
+func addMissing(ctx context.Context, st store.Store, path string) (int, error) {
+	books, err := store.LoadFile(path)
+	if err != nil {
+		return 0, fmt.Errorf("nạp catalog: %w", err)
+	}
+	n := 0
+	for _, b := range books {
+		_, err := st.AddBook(ctx, b)
+		if errors.Is(err, catalog.ErrDuplicate) {
+			continue
+		}
+		if err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
 }

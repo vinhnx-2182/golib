@@ -13,6 +13,7 @@ internal/store/   Store, MemoryStore, PGStore
 internal/httpapi/ handler, router, middleware
 internal/apiclient/ client gọi HTTP API
 data/books.csv    dữ liệu mẫu
+migrations/       schema PostgreSQL (Bài 15)
 ```
 
 ## Lệnh kiểm chứng
@@ -287,11 +288,11 @@ go test -race -run "TestLoop|TestDueSoon" -v ./internal/remind
 go run ./cmd/golib --remind-every 2s   # rồi gõ: borrow 1 --date <ngày cách đây 13 ngày>
 ```
 
-HTTP API (từ Bài 12):
+HTTP API (từ Bài 12). Từ Bài 15 server cần PostgreSQL và biến `DATABASE_URL`, xem mục PostgreSQL ở cuối:
 
 ```sh
-go run ./cmd/golib-api                # có sẵn 3 sách mẫu, lắng nghe cổng 8080, Ctrl+C để tắt êm
-curl -i localhost:8080/health         # 200, {"status":"ok"}
+go run ./cmd/golib-api                # lắng nghe cổng 8080, Ctrl+C để tắt êm
+curl -i localhost:8080/health         # 200, {"db":"up","status":"ok"}
 curl -i -X POST localhost:8080/health # 405, Allow: GET, HEAD
 curl -i localhost:8080/books          # mảng JSON các sách
 curl localhost:8080/debug/slow        # nhấn Ctrl+C ở server trong 3 giây chờ: vẫn nhận "done", server in "đã tắt êm"
@@ -303,12 +304,12 @@ Tầng B, chống CSRF: `http.CrossOriginProtection` bọc toàn bộ API, tin c
 
 ```sh
 go test ./internal/httpapi -run "TestHealthCtx|TestCSRF" -v
-curl -i -X POST localhost:8080/admin/reload                                  # 200, nạp data/books.csv thay cho dữ liệu đang có, bỏ mọi phiếu mượn, trả {"books":5}
+curl -i -X POST localhost:8080/admin/reload                                  # 200, thêm các sách trong data/books.csv chưa có trong kho, trả số sách đã thêm
 curl -i -X POST -H "Sec-Fetch-Site: cross-site" localhost:8080/admin/reload  # 403 Forbidden
 curl -i -H "Sec-Fetch-Site: cross-site" localhost:8080/books                 # 200, GET không bị chặn
 ```
 
-Routing & middleware (Bài 13): `POST /books` và `POST /loans` cần header `X-API-Key`; key mẫu `k-alice` là bạn đọc 1, `k-bob` là bạn đọc 2. Sách và phiếu mượn chỉ nằm trong bộ nhớ, tắt server là mất. Mỗi request ghi một dòng log ra stderr.
+Routing & middleware (Bài 13): `POST /books` và `POST /loans` cần header `X-API-Key`; key mẫu `k-alice` là bạn đọc 1, `k-bob` là bạn đọc 2. Hai bạn đọc này phải có trong bảng `members`. ID sách trong các lệnh dưới đây tính cho kho đã có 3 sách. Mỗi request ghi một dòng log ra stderr.
 
 ```sh
 curl -i localhost:8080/books/1             # 200; /books/abc trả 400, /books/99 trả 404
@@ -326,7 +327,7 @@ Tầng B, nhánh quản trị và router chi: `/admin/` cần API key, có ở c
 ```sh
 curl -i -H "X-API-Key: k-alice" localhost:8080/admin/stats            # 200; không key trả 401, -X POST trả 405
 curl -i -H "X-API-Key: k-alice" 127.0.0.1:9090/admin/stats            # 200, cùng dữ liệu
-curl -i -X DELETE -H "X-API-Key: k-alice" localhost:8080/admin/books/1   # 204, xoá sách 1
+curl -i -X DELETE -H "X-API-Key: k-alice" localhost:8080/admin/books/1   # 204, xoá sách 1; sách đã có phiếu mượn trả 409
 go test -race -cover ./internal/httpapi/
 go test ./internal/httpapi/ -run TestRoutes -v                        # cùng một bảng cho std/... và chi/...
 ```
@@ -377,4 +378,18 @@ PostgreSQL 16 (từ Bài 15):
 docker run -d --name golib-db -e POSTGRES_USER=golib \
   -e POSTGRES_PASSWORD=secret -e POSTGRES_DB=golib \
   -p 5432:5432 postgres:16
+docker exec -i golib-db psql -U golib < migrations/001_init.sql   # tạo bảng books, members, loans
+docker exec -it golib-db psql -U golib -c "\dt"
+docker exec -it golib-db psql -U golib -c "INSERT INTO members (name, email) VALUES ('Alice', 'alice@example.com'), ('Bob', 'bob@example.com')"
+
+export DATABASE_URL='postgres://golib:secret@localhost:5432/golib?sslmode=disable'
+go run ./cmd/golib-api                        # DB tắt thì dừng ngay, báo "ping db: ..."
+curl -i -X POST localhost:8080/admin/reload   # nạp 5 sách mẫu
+curl -i localhost:8080/health                 # 200; docker stop golib-db rồi gọi lại: 503, {"db":"down","status":"degraded"}
+```
+
+Test tầng store chạy cùng một bộ test cho `MemoryStore` và `PGStore`. Phần `PGStore` cần `TEST_DATABASE_URL`, không đặt thì bị bỏ qua; mỗi test tạo một schema riêng rồi xoá, không đụng dữ liệu có sẵn.
+
+```sh
+TEST_DATABASE_URL="$DATABASE_URL" go test ./internal/store -run "TestStore|TestPG|TestOpenDB" -v
 ```

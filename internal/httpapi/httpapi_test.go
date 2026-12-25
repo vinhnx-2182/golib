@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
@@ -22,7 +23,7 @@ func TestHealth(t *testing.T) {
 		header, want string // header cần kiểm tra và giá trị của nó
 		body         string
 	}{
-		{"GET", http.MethodGet, http.StatusOK, "Content-Type", "application/json", `{"status":"ok"}`},
+		{"GET", http.MethodGet, http.StatusOK, "Content-Type", "application/json", `{"db":"up","status":"ok"}`},
 		{"POST bị từ chối", http.MethodPost, http.StatusMethodNotAllowed, "Allow", "GET, HEAD", "Method Not Allowed"},
 	}
 	for _, c := range cases {
@@ -38,6 +39,44 @@ func TestHealth(t *testing.T) {
 			}
 			if got := strings.TrimSpace(rec.Body.String()); got != c.body {
 				t.Errorf("body = %s, muốn %s", got, c.body)
+			}
+		})
+	}
+}
+
+// brokenStore giả một database đã mất kết nối.
+type brokenStore struct{ store.Store }
+
+var errBroken = errors.New("connection refused to 10.0.0.5")
+
+func (brokenStore) Ping(context.Context) error                        { return errBroken }
+func (brokenStore) ListBooks(context.Context) ([]catalog.Book, error) { return nil, errBroken }
+func (brokenStore) GetBook(context.Context, int) (catalog.Book, error) {
+	return catalog.Book{}, errBroken
+}
+func (brokenStore) AddBooks(context.Context, []catalog.Book) error { return errBroken }
+
+func TestStoreDown(t *testing.T) {
+	cases := []struct {
+		method, path, body string
+		status             int
+		want               string
+	}{
+		{"GET", "/health", "", 503, `{"db":"down","status":"degraded"}`},
+		{"GET", "/books", "", 500, `{"error":"internal error"}`},
+		{"GET", "/books/1", "", 500, `{"error":"internal error"}`},
+		{"POST", "/books/import", "[]", 500, `{"error":"internal error"}`},
+	}
+	for _, c := range cases {
+		t.Run(c.method+" "+c.path, func(t *testing.T) {
+			a, buf := newTestAPI(t)
+			a.Store = brokenStore{}
+			rec := do(a.Routes(), c.method, c.path, "k-alice", c.body)
+			if got := strings.TrimSpace(rec.Body.String()); rec.Code != c.status || got != c.want {
+				t.Errorf("trả %d %s, muốn %d %s", rec.Code, got, c.status, c.want)
+			}
+			if !strings.Contains(buf.String(), errBroken.Error()) {
+				t.Errorf("log thiếu nguyên nhân: %s", buf)
 			}
 		})
 	}

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -39,8 +38,12 @@ func (req createBookReq) validate() map[string]string {
 }
 
 func (a *API) listBooks(w http.ResponseWriter, r *http.Request) {
-	// List trả slice khác nil nên kho rỗng cho [] chứ không phải null.
-	writeJSON(w, http.StatusOK, a.Store.List())
+	books, err := a.Store.ListBooks(r.Context())
+	if err != nil {
+		a.writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, books)
 }
 
 // pathID đọc {id} trên đường dẫn; không phải số nguyên dương thì trả 400 cho client và ok == false.
@@ -58,9 +61,9 @@ func (a *API) getBook(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	b, ok := a.Store.Get(id)
-	if !ok {
-		a.writeError(w, catalog.ErrNotFound)
+	b, err := a.Store.GetBook(r.Context(), id)
+	if err != nil {
+		a.writeError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, b)
@@ -85,21 +88,11 @@ func (a *API) createBook(w http.ResponseWriter, r *http.Request) {
 		writeInvalid(w, fields)
 		return
 	}
-	b, err := a.addBook(req.book())
+	b, err := a.Store.AddBook(r.Context(), req.book())
 	if err != nil {
 		a.writeError(w, err)
 		return
 	}
 	w.Header().Set("Location", fmt.Sprintf("/books/%d", b.ID))
 	writeJSON(w, http.StatusCreated, b)
-}
-
-// addBook lưu sách mới, trả ErrDuplicate khi ISBN đã có. ID do Store cấp.
-func (a *API) addBook(b catalog.Book) (catalog.Book, error) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if slices.ContainsFunc(a.Store.List(), func(x catalog.Book) bool { return x.ISBN == b.ISBN }) {
-		return catalog.Book{}, catalog.ErrDuplicate
-	}
-	return a.Store.Add(b), nil
 }

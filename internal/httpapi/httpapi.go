@@ -2,16 +2,19 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"io"
 	"log/slog"
 	"net/http"
-	"sync"
 	"time"
 
 	"github.com/vinhnx-2182/golib/internal/catalog"
 	"github.com/vinhnx-2182/golib/internal/store"
 )
+
+// pingTimeout là thời gian tối đa GET /health chờ kho dữ liệu.
+const pingTimeout = 2 * time.Second
 
 // API giữ những thứ các handler dùng chung. Tạo bằng New.
 type API struct {
@@ -22,11 +25,6 @@ type API struct {
 	now  func() time.Time // test thay bằng giờ cố định
 
 	decode func(http.ResponseWriter, *http.Request, any) error // decodeJSON; test thay bằng decodeJSONv2
-
-	// mu bảo vệ loans và làm các bước "kiểm tra rồi ghi" trên Store thành nguyên tử
-	// (trùng ISBN, còn bản, giới hạn mượn): từng method của Store chỉ khoá riêng lẻ.
-	mu    sync.Mutex
-	loans []catalog.Loan
 }
 
 // New tạo API trên kho st; keys ánh xạ API key sang ID bạn đọc.
@@ -59,8 +57,16 @@ func (a *API) Routes() *http.ServeMux {
 // debugPanic là route tạm để thử middleware recoverer.
 func debugPanic(http.ResponseWriter, *http.Request) { panic("boom") }
 
+// health trả 503 khi kho dữ liệu không phản hồi trong pingTimeout.
 func (a *API) health(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	ctx, cancel := context.WithTimeout(r.Context(), pingTimeout)
+	defer cancel()
+	if err := a.Store.Ping(ctx); err != nil {
+		a.Log.Error("ping db", "err", err)
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "degraded", "db": "down"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "db": "up"})
 }
 
 // writeError ánh xạ lỗi nghiệp vụ sang mã HTTP. Lỗi lạ chỉ ghi log, không lộ chi tiết cho client.
@@ -72,6 +78,8 @@ func (a *API) writeError(w http.ResponseWriter, err error) {
 		writeErrorJSON(w, http.StatusConflict, catalog.ErrNoCopies.Error())
 	case errors.Is(err, catalog.ErrLimitReached):
 		writeErrorJSON(w, http.StatusConflict, catalog.ErrLimitReached.Error())
+	case errors.Is(err, catalog.ErrHasLoans):
+		writeErrorJSON(w, http.StatusConflict, catalog.ErrHasLoans.Error())
 	case errors.Is(err, catalog.ErrDuplicate):
 		writeErrorJSON(w, http.StatusConflict, "duplicate ISBN")
 	default:

@@ -32,7 +32,7 @@ func TestLoggingRecoverer(t *testing.T) {
 		body       string
 		logs       []string // mỗi phần tử là regexp khớp một dòng log, theo thứ tự
 	}{
-		{"request thường", "/health", 200, `{"status":"ok"}`,
+		{"request thường", "/health", 200, `{"db":"up","status":"ok"}`,
 			[]string{`level=INFO msg=request method=GET path=/health status=200 duration=\S+$`}},
 		{"route lạ", "/authors", 404, "404 page not found",
 			[]string{`level=INFO msg=request method=GET path=/authors status=404 duration=\S+$`}},

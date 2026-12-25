@@ -21,29 +21,6 @@ func TestReplace(t *testing.T) {
 	}
 }
 
-func TestDelete(t *testing.T) {
-	st := NewMemoryStore()
-	st.Add(catalog.Book{Title: "A"})
-	st.Add(catalog.Book{Title: "B"})
-	for _, c := range []struct {
-		name string
-		id   int
-		want bool
-	}{{"có sách", 2, true}, {"đã xoá", 2, false}, {"không có sách", 99, false}} {
-		t.Run(c.name, func(t *testing.T) {
-			if got := st.Delete(c.id); got != c.want {
-				t.Errorf("Delete(%d) = %v, muốn %v", c.id, got, c.want)
-			}
-		})
-	}
-	if got := st.List(); len(got) != 1 || got[0].Title != "A" {
-		t.Errorf("List = %v, muốn chỉ còn A", got)
-	}
-	if b := st.Add(catalog.Book{Title: "C"}); b.ID != 3 {
-		t.Errorf("Add sau Delete cấp ID %d, muốn 3", b.ID)
-	}
-}
-
 // Người đọc phải thấy trọn danh sách cũ hoặc mới, không thấy kho đang nạp dở. Chạy với -race.
 func TestReplaceConcurrent(t *testing.T) {
 	books := make([]catalog.Book, 5)

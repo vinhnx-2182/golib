@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -28,7 +29,7 @@ func TestCSRF(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			reloads := 0
 			a, _ := newTestAPI(t)
-			h := NewHandler(a, func() (int, error) { reloads++; return 5, nil })
+			h := NewHandler(a, func(context.Context) (int, error) { reloads++; return 5, nil })
 			req := httptest.NewRequest(c.method, c.path, nil)
 			for k, v := range c.header {
 				req.Header.Set(k, v)
@@ -48,7 +49,7 @@ func TestCSRF(t *testing.T) {
 
 func TestReloadError(t *testing.T) {
 	a, _ := newTestAPI(t)
-	h := NewHandler(a, func() (int, error) { return 0, errors.New("books.csv hỏng") })
+	h := NewHandler(a, func(context.Context) (int, error) { return 0, errors.New("books.csv hỏng") })
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/admin/reload", nil))
 	if rec.Code != http.StatusInternalServerError {

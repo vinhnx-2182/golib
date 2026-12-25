@@ -11,6 +11,7 @@ var (
 	ErrNotFound     = errors.New("not found")           // không có sách (hoặc bạn đọc) với ID đó
 	ErrNoCopies     = errors.New("no copies available") // sách còn trong kho nhưng Available == 0
 	ErrLimitReached = errors.New("loan limit reached")  // bạn đọc đang mượn đủ MaxLoans cuốn
+	ErrHasLoans     = errors.New("book has loans")      // không xoá được sách đã có phiếu mượn
 )
 
 // LoanError là lỗi của một thao tác mượn/trả, mang thêm ngữ cảnh có cấu trúc: thao tác nào,

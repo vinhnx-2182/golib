@@ -55,12 +55,13 @@ func TestImport(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			a, _ := newTestAPI(t)
-			before := len(a.Store.List())
+			before, _ := a.Store.Stats(t.Context())
 			rec := do(a.Routes(), "POST", "/books/import", "k-alice", c.body)
 			if rec.Code != c.status || !strings.Contains(rec.Body.String(), c.want) {
 				t.Errorf("trả %d %s, muốn %d chứa %s", rec.Code, rec.Body, c.status, c.want)
 			}
-			if added := len(a.Store.List()) - before; added != c.added {
+			after, _ := a.Store.Stats(t.Context())
+			if added := after.Books - before.Books; added != c.added {
 				t.Errorf("thêm %d sách, muốn %d", added, c.added)
 			}
 		})

@@ -8,16 +8,20 @@ import (
 )
 
 // MemoryStore là Store lưu trong bộ nhớ. Method dùng pointer receiver vì phải sửa map và nextID,
-// nên chỉ *MemoryStore (không phải MemoryStore) thoả Store. Từng method an toàn khi gọi đồng thời,
+// nên chỉ *MemoryStore (không phải MemoryStore) thoả các interface. Từng method an toàn khi gọi đồng thời,
 // nhưng chuỗi Get rồi Update thì không nguyên tử.
 type MemoryStore struct {
-	mu     sync.RWMutex // bảo vệ books và nextID
+	mu     sync.RWMutex // bảo vệ mọi trường bên dưới
 	books  map[int]catalog.Book
 	nextID int
+	loans  []catalog.Loan // chỉ dùng bởi các method của Store
 }
 
-// Kiểm tra lúc biên dịch: *MemoryStore thoả Store. Lỗi sẽ chỉ ngay file này khi thiếu method.
-var _ Store = (*MemoryStore)(nil)
+// Kiểm tra lúc biên dịch: *MemoryStore thoả hai interface của CLI. Lỗi sẽ chỉ ngay file này khi thiếu method.
+var (
+	_ BookReader = (*MemoryStore)(nil)
+	_ BookWriter = (*MemoryStore)(nil)
+)
 
 // NewMemoryStore tạo kho rỗng; ID đầu tiên cấp ra là 1.
 func NewMemoryStore() *MemoryStore {
@@ -27,6 +31,11 @@ func NewMemoryStore() *MemoryStore {
 func (s *MemoryStore) Add(b catalog.Book) catalog.Book {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.add(b)
+}
+
+// add cấp ID và lưu b. Người gọi phải giữ mu.
+func (s *MemoryStore) add(b catalog.Book) catalog.Book {
 	b.ID = s.nextID
 	s.nextID++
 	s.books[b.ID] = b
@@ -50,17 +59,8 @@ func (s *MemoryStore) Update(b catalog.Book) bool {
 	return true
 }
 
-func (s *MemoryStore) Delete(id int) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.books[id]; !ok {
-		return false
-	}
-	delete(s.books, id)
-	return true
-}
-
 // Replace thay toàn bộ sách bằng books trong một bước, cấp lại ID từ 1 theo thứ tự của books.
+// Phiếu mượn bị bỏ vì ID sách trong đó không còn đúng.
 func (s *MemoryStore) Replace(books []catalog.Book) {
 	m := make(map[int]catalog.Book, len(books))
 	for i, b := range books {
@@ -69,7 +69,7 @@ func (s *MemoryStore) Replace(books []catalog.Book) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.books, s.nextID = m, len(books)+1
+	s.books, s.nextID, s.loans = m, len(books)+1, nil
 }
 
 func (s *MemoryStore) List() []catalog.Book {
