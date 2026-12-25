@@ -115,8 +115,6 @@ func jsonError(err error) (status int, msg string) {
 		msg = "JSON bị cắt giữa chừng"
 	} else if errors.Is(err, errExtraData) || errors.Is(err, errNotArray) {
 		msg = err.Error()
-	} else if errors.Is(err, catalog.ErrDuplicate) {
-		msg = "duplicate ISBN"
 	} else if e, ok := errors.AsType[fieldsError](err); ok {
 		msg = e.Error()
 	} else if field, ok := strings.CutPrefix(err.Error(), "json: unknown field "); ok {

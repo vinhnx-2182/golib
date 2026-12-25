@@ -1,5 +1,5 @@
 // Command golib-api là HTTP JSON API của GoLib: server public ở cổng 8080, server quản trị ở 127.0.0.1:9090.
-// Dữ liệu nằm trong PostgreSQL ở biến môi trường DATABASE_URL (schema: migrations/). POST /admin/reload thêm
+// Dữ liệu nằm trong PostgreSQL ở biến môi trường DATABASE_URL (server tự chạy migrations/ khi khởi động). POST /admin/reload thêm
 // các sách còn thiếu từ data/books.csv; Ctrl+C để tắt êm.
 package main
 
@@ -48,6 +48,9 @@ func run(ctx context.Context) error {
 		return err
 	}
 	defer db.Close()
+	if err := store.Migrate(ctx, db); err != nil {
+		return err
+	}
 	st := store.NewPGStore(db)
 	// TextHandler in dạng key=value (level=INFO msg=request ...), khác định dạng mặc định của slog.
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))

@@ -9,7 +9,7 @@ type Book struct {
 	ISBN      string `json:"isbn"` // 13 chữ số, duy nhất trong một Catalog
 	Title     string `json:"title"`
 	Author    string `json:"author,omitempty"`
-	Year      int    `json:"year,omitzero"` // năm xuất bản
+	Year      int    `json:"year,omitzero"` // năm xuất bản, 0 là không rõ
 	Genre     Genre  `json:"genre"`
 	Copies    int    `json:"copies"`
 	Available int    `json:"available"`

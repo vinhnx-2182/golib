@@ -23,7 +23,7 @@ func (s *MemoryStore) AddBook(_ context.Context, b catalog.Book) (catalog.Book, 
 	return s.add(b), nil
 }
 
-func (s *MemoryStore) AddBooks(_ context.Context, books []catalog.Book) error {
+func (s *MemoryStore) ImportBooks(_ context.Context, books []catalog.Book) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := firstDuplicate(books, s.isbns()); err != nil {

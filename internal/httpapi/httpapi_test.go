@@ -54,7 +54,7 @@ func (brokenStore) ListBooks(context.Context) ([]catalog.Book, error) { return n
 func (brokenStore) GetBook(context.Context, int) (catalog.Book, error) {
 	return catalog.Book{}, errBroken
 }
-func (brokenStore) AddBooks(context.Context, []catalog.Book) error { return errBroken }
+func (brokenStore) ImportBooks(context.Context, []catalog.Book) error { return errBroken }
 
 func TestStoreDown(t *testing.T) {
 	cases := []struct {

@@ -13,7 +13,7 @@ internal/store/   Store, MemoryStore, PGStore
 internal/httpapi/ handler, router, middleware
 internal/apiclient/ client gọi HTTP API
 data/books.csv    dữ liệu mẫu
-migrations/       schema PostgreSQL (Bài 15)
+migrations/       schema PostgreSQL có phiên bản, nhúng vào binary (Bài 15)
 ```
 
 ## Lệnh kiểm chứng
@@ -390,18 +390,33 @@ PostgreSQL 16 (từ Bài 15):
 docker run -d --name golib-db -e POSTGRES_USER=golib \
   -e POSTGRES_PASSWORD=secret -e POSTGRES_DB=golib \
   -p 5432:5432 postgres:16
-docker exec -i golib-db psql -U golib < migrations/001_init.sql   # tạo bảng books, members, loans
-docker exec -it golib-db psql -U golib -c "\dt"
-docker exec -it golib-db psql -U golib -c "INSERT INTO members (name, email) VALUES ('Alice', 'alice@example.com'), ('Bob', 'bob@example.com')"
 
 export DATABASE_URL='postgres://golib:secret@localhost:5432/golib?sslmode=disable'
-go run ./cmd/golib-api                        # DB tắt thì dừng ngay, báo "ping db: ..."
+go run ./cmd/golib-api                        # tự chạy migrations/ còn thiếu; DB tắt thì dừng ngay, báo "ping db: ..."
+
+# ở terminal khác, sau khi server đã tạo bảng
+docker exec -it golib-db psql -U golib -c "\dt"
+docker exec -it golib-db psql -U golib -c "INSERT INTO members (name, email) VALUES ('Alice', 'alice@example.com'), ('Bob', 'bob@example.com')"
 curl -i -X POST localhost:8080/admin/reload   # nạp 5 sách mẫu
 curl -i localhost:8080/health                 # 200; docker stop golib-db rồi gọi lại: 503, {"db":"down","status":"degraded"}
 ```
 
-Test tầng store chạy cùng một bộ test cho `MemoryStore` và `PGStore`. Phần `PGStore` cần `TEST_DATABASE_URL`, không đặt thì bị bỏ qua; mỗi test tạo một schema riêng rồi xoá, không đụng dữ liệu có sẵn.
+Test tầng store chạy cùng một bộ test cho `MemoryStore` và `PGStore`. Phần `PGStore` cần `GOLIB_TEST_DATABASE_URL`, không đặt thì bị bỏ qua. Mỗi test xoá sạch (`TRUNCATE`) các bảng trước khi chạy, nên phải dùng database riêng, không trỏ vào `DATABASE_URL`.
 
 ```sh
-TEST_DATABASE_URL="$DATABASE_URL" go test ./internal/store -run "TestStore|TestPG|TestOpenDB" -v
+docker run -d --name golib-test-db -e POSTGRES_USER=golib \
+  -e POSTGRES_PASSWORD=secret -e POSTGRES_DB=golib_test \
+  -p 5433:5432 postgres:16
+export GOLIB_TEST_DATABASE_URL='postgres://golib:secret@localhost:5433/golib_test?sslmode=disable'
+go test -race -count=1 -p 1 ./internal/store/
+```
+
+Tầng B, migration có phiên bản và nhập sách bằng prepared statement: `store.Migrate` chạy các file `migrations/NNN_*.sql` chưa có trong bảng `schema_migrations`. Database đã tạo bảng bằng cách chạy tay `001_init.sql` thì phải tạo lại, vì `Migrate` không biết file đó đã chạy. Năm xuất bản không rõ lưu là `NULL`, JSON không có khoá `year`.
+
+```sh
+docker exec -it golib-db psql -U golib -c "SELECT version FROM schema_migrations ORDER BY version"   # 1, 2
+docker exec -it golib-db psql -U golib -c "\di"                                                      # có loans_book_idx
+B='{"title":"A","copies":1,"isbn"'
+curl -i -X POST localhost:8080/books/import -H "X-API-Key: k-alice" -H "Content-Type: application/json" \
+  -d "[$B:\"9790000000001\"},$B:\"9790000000002\"},$B:\"9790000000001\"}]"   # 400, "sách thứ 2: ... (SQLSTATE 23505)", không nhập sách nào
 ```

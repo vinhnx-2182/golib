@@ -5,7 +5,7 @@ CREATE TABLE books (
     isbn      TEXT     NOT NULL UNIQUE,
     title     TEXT     NOT NULL,
     author    TEXT     NOT NULL DEFAULT '',
-    year      INTEGER  NOT NULL DEFAULT 0,
+    year      INTEGER, -- NULL = không rõ năm xuất bản
     genre     SMALLINT NOT NULL DEFAULT 0 CHECK (genre BETWEEN 0 AND 3), -- 0 fiction, 1 science, 2 history, 3 tech
     copies    INTEGER  NOT NULL CHECK (copies >= 1),
     available INTEGER  NOT NULL CHECK (available BETWEEN 0 AND copies)
@@ -27,6 +27,5 @@ CREATE TABLE loans (
     returned_at TIMESTAMPTZ -- NULL = chưa trả
 );
 
-CREATE INDEX loans_book_id_idx ON loans (book_id);
 -- Đếm số cuốn một bạn đọc đang mượn.
 CREATE INDEX loans_active_member_idx ON loans (member_id) WHERE returned_at IS NULL;

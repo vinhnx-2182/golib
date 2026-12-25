@@ -63,7 +63,7 @@ func (s *PGStore) AddBook(ctx context.Context, b catalog.Book) (catalog.Book, er
 		INSERT INTO books (isbn, title, author, year, genre, copies, available)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING id`,
-		b.ISBN, b.Title, b.Author, b.Year, int(b.Genre), b.Copies, b.Available).Scan(&b.ID)
+		b.ISBN, b.Title, b.Author, nullYear(b.Year), int(b.Genre), b.Copies, b.Available).Scan(&b.ID)
 	if isCode(err, uniqueViolation) {
 		return catalog.Book{}, fmt.Errorf("%w: %s", catalog.ErrDuplicate, b.ISBN)
 	}
@@ -73,62 +73,46 @@ func (s *PGStore) AddBook(ctx context.Context, b catalog.Book) (catalog.Book, er
 	return b, nil
 }
 
-// AddBooks gửi mỗi cột một mảng trong một câu INSERT, vì INSERT từng dòng tốn một lượt đi về mỗi sách.
-func (s *PGStore) AddBooks(ctx context.Context, books []catalog.Book) error {
-	n := len(books)
-	isbns, titles, authors := make([]string, n), make([]string, n), make([]string, n)
-	years, genres, copies, available := make([]int, n), make([]int, n), make([]int, n), make([]int, n)
-	for i, b := range books {
-		isbns[i], titles[i], authors[i] = b.ISBN, b.Title, b.Author
-		years[i], genres[i], copies[i], available[i] = b.Year, int(b.Genre), b.Copies, b.Available
+// ImportBooks chạy một câu INSERT đã prepare cho từng sách, trong một transaction.
+func (s *PGStore) ImportBooks(ctx context.Context, books []catalog.Book) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("import books: %w", err)
 	}
+	defer tx.Rollback() // không làm gì nếu đã Commit
 
-	existing, err := s.existingISBNs(ctx, isbns)
-	if err != nil {
-		return fmt.Errorf("add books: %w", err)
-	}
-	if err := firstDuplicate(books, existing); err != nil {
-		return err
-	}
-	_, err = s.db.ExecContext(ctx, `
+	stmt, err := tx.PrepareContext(ctx, `
 		INSERT INTO books (isbn, title, author, year, genre, copies, available)
-		SELECT isbn, title, author, year, genre, copies, available
-		FROM unnest($1::text[], $2::text[], $3::text[], $4::int[], $5::int[], $6::int[], $7::int[])
-			WITH ORDINALITY AS t (isbn, title, author, year, genre, copies, available, ord)
-		ORDER BY ord`,
-		isbns, titles, authors, years, genres, copies, available)
-	if isCode(err, uniqueViolation) { // request khác vừa thêm sau khi existingISBNs đọc
-		return catalog.ErrDuplicate
-	}
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`)
 	if err != nil {
-		return fmt.Errorf("add books: %w", err)
+		return fmt.Errorf("import books: %w", err)
+	}
+	defer stmt.Close()
+	for i, b := range books {
+		_, err := stmt.ExecContext(ctx, b.ISBN, b.Title, b.Author, nullYear(b.Year), int(b.Genre), b.Copies, b.Available)
+		if isCode(err, uniqueViolation) {
+			return fmt.Errorf("sách thứ %d: %w: %w", i, catalog.ErrDuplicate, err)
+		}
+		if err != nil {
+			return fmt.Errorf("sách thứ %d: %w", i, err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("import books: %w", err)
 	}
 	return nil
 }
 
-// existingISBNs trả tập các ISBN trong isbns đã có trong kho.
-func (s *PGStore) existingISBNs(ctx context.Context, isbns []string) (map[string]bool, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT isbn FROM books WHERE isbn = ANY($1::text[])`, isbns)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	existing := make(map[string]bool)
-	for rows.Next() {
-		var isbn string
-		if err := rows.Scan(&isbn); err != nil {
-			return nil, err
-		}
-		existing[isbn] = true
-	}
-	return existing, rows.Err()
-}
+// nullYear đổi năm 0 (không rõ) thành NULL khi ghi.
+func nullYear(year int) sql.Null[int] { return sql.Null[int]{V: year, Valid: year != 0} }
 
 const bookColumns = `id, isbn, title, author, year, genre, copies, available`
 
 // scanBook đọc một dòng có các cột bookColumns; scan là Scan của *sql.Row hoặc *sql.Rows.
 func scanBook(scan func(...any) error) (b catalog.Book, err error) {
-	err = scan(&b.ID, &b.ISBN, &b.Title, &b.Author, &b.Year, &b.Genre, &b.Copies, &b.Available)
+	var year sql.Null[int]
+	err = scan(&b.ID, &b.ISBN, &b.Title, &b.Author, &year, &b.Genre, &b.Copies, &b.Available)
+	b.Year = year.V // NULL thành 0, JSON bỏ khoá year nhờ omitzero
 	return b, err
 }
 

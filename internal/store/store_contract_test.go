@@ -2,9 +2,9 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -14,59 +14,46 @@ import (
 	"github.com/vinhnx-2182/golib/internal/catalog"
 )
 
-// openTestPG tạo PGStore trên một schema riêng, xoá khi test xong, nên không đụng dữ liệu có sẵn trong database.
-// Có 2 bạn đọc, ID 1 và 2. Bỏ qua test khi không đặt TEST_DATABASE_URL.
-func openTestPG(t *testing.T) *PGStore {
+// testDB mở database ở GOLIB_TEST_DATABASE_URL, tạo schema bằng Migrate và XOÁ SẠCH dữ liệu các bảng.
+// Bỏ qua test khi chưa đặt biến. Các test dùng chung database nên không được chạy song song.
+func testDB(t *testing.T) *sql.DB {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
+	dsn := os.Getenv("GOLIB_TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("chưa đặt TEST_DATABASE_URL (dạng postgres://...)")
+		t.Skip("chưa đặt GOLIB_TEST_DATABASE_URL")
 	}
-	admin, err := OpenDB(t.Context(), dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	schema := fmt.Sprintf("golib_test_%d", time.Now().UnixNano())
-	if _, err := admin.Exec("CREATE SCHEMA " + schema); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if _, err := admin.Exec("DROP SCHEMA " + schema + " CASCADE"); err != nil {
-			t.Error(err)
-		}
-		admin.Close()
-	})
-
-	u, err := url.Parse(dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	q := u.Query()
-	q.Set("search_path", schema)
-	u.RawQuery = q.Encode()
-	db, err := OpenDB(t.Context(), u.String())
+	db, err := OpenDB(t.Context(), dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
+	if err := Migrate(t.Context(), db); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`TRUNCATE loans, books, members RESTART IDENTITY`); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
 
-	script, err := os.ReadFile("../../migrations/001_init.sql")
+// addMembers thêm n bạn đọc, ID từ 1 tới n vì testDB đã đặt lại bộ đếm.
+func addMembers(t *testing.T, db *sql.DB, n int) {
+	t.Helper()
+	_, err := db.Exec(`INSERT INTO members (name, email)
+		SELECT 'Bạn đọc ' || i, 'member' || i || '@example.com' FROM generate_series(1, $1::int) AS i`, n)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(string(script)); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.Exec(`INSERT INTO members (name, email) VALUES ('Alice', 'alice@example.com'), ('Bob', 'bob@example.com')`); err != nil {
-		t.Fatal(err)
-	}
-	return NewPGStore(db)
 }
 
 // eachStore chạy cùng một test trên MemoryStore và PGStore: hai kho phải xử sự như nhau.
 func eachStore(t *testing.T, test func(t *testing.T, st Store)) {
 	t.Run("memory", func(t *testing.T) { test(t, NewMemoryStore()) })
-	t.Run("pg", func(t *testing.T) { test(t, openTestPG(t)) })
+	t.Run("pg", func(t *testing.T) {
+		db := testDB(t)
+		addMembers(t, db, 2)
+		test(t, NewPGStore(db))
+	})
 }
 
 func isbn(i int) string { return fmt.Sprintf("979%010d", i) }
@@ -119,7 +106,7 @@ func TestStoreBooks(t *testing.T) {
 	})
 }
 
-func TestStoreAddBooks(t *testing.T) {
+func TestStoreImportBooks(t *testing.T) {
 	eachStore(t, func(t *testing.T, st Store) {
 		mustAdd(t, st, 0, 1, 1)
 		batch := func(ids ...int) (books []catalog.Book) {
@@ -140,12 +127,12 @@ func TestStoreAddBooks(t *testing.T) {
 			{"hợp lệ", batch(9, 5, 7), -1, 4},
 		}
 		for _, c := range cases {
-			err := st.AddBooks(t.Context(), c.books)
+			err := st.ImportBooks(t.Context(), c.books)
 			if c.dup < 0 && err != nil {
 				t.Errorf("%s: %v", c.name, err)
 			}
-			if e, ok := errors.AsType[*ItemError](err); c.dup >= 0 && (!ok || e.Index != c.dup || !errors.Is(err, catalog.ErrDuplicate)) {
-				t.Errorf("%s: lỗi = %v, muốn ErrDuplicate ở phần tử %d", c.name, err, c.dup)
+			if c.dup >= 0 && (!errors.Is(err, catalog.ErrDuplicate) || !strings.HasPrefix(err.Error(), fmt.Sprintf("sách thứ %d: ", c.dup))) {
+				t.Errorf("%s: lỗi = %v, muốn ErrDuplicate ở sách thứ %d", c.name, err, c.dup)
 			}
 			books, err := st.ListBooks(t.Context())
 			if err != nil || len(books) != c.total {
@@ -231,7 +218,7 @@ func TestStoreBorrowConcurrent(t *testing.T) {
 }
 
 func TestPGBorrowUnknownMember(t *testing.T) {
-	st := openTestPG(t)
+	st := NewPGStore(testDB(t))
 	id := mustAdd(t, st, 1, 1, 1)
 	if _, err := st.Borrow(t.Context(), id, 99, time.Now()); !errors.Is(err, catalog.ErrNotFound) {
 		t.Errorf("Borrow với bạn đọc lạ = %v, muốn ErrNotFound", err)

@@ -32,8 +32,9 @@ type Store interface {
 	Ping(ctx context.Context) error
 	// AddBook lưu sách mới và trả sách đã có ID; ErrDuplicate khi ISBN đã có.
 	AddBook(ctx context.Context, b catalog.Book) (catalog.Book, error)
-	// AddBooks lưu tất cả hoặc không lưu gì. ISBN trùng thì trả ErrDuplicate, thường bọc trong *ItemError.
-	AddBooks(ctx context.Context, books []catalog.Book) error
+	// ImportBooks lưu tất cả hoặc không lưu gì. ISBN trùng thì trả lỗi bọc ErrDuplicate, bắt đầu bằng
+	// "sách thứ N" (đếm từ 0).
+	ImportBooks(ctx context.Context, books []catalog.Book) error
 	// GetBook trả ErrNotFound khi không có sách.
 	GetBook(ctx context.Context, id int) (catalog.Book, error)
 	// ListBooks trả mọi sách theo ID tăng dần; không có sách thì trả slice rỗng khác nil.
@@ -53,21 +54,12 @@ type Stats struct {
 	Loans     int `json:"loans"`     // số phiếu mượn, kể cả đã trả
 }
 
-// ItemError là lỗi của phần tử thứ Index (đếm từ 0) khi thêm hoặc đọc một danh sách.
-type ItemError struct {
-	Index int
-	Err   error
-}
-
-func (e *ItemError) Error() string { return fmt.Sprintf("phần tử %d: %v", e.Index, e.Err) }
-func (e *ItemError) Unwrap() error { return e.Err }
-
-// firstDuplicate trả *ItemError cho sách đầu tiên có ISBN nằm trong seen hoặc lặp lại trong books.
+// firstDuplicate trả lỗi bọc ErrDuplicate cho sách đầu tiên có ISBN nằm trong seen hoặc lặp lại trong books.
 // seen bị thêm các ISBN của books.
 func firstDuplicate(books []catalog.Book, seen map[string]bool) error {
 	for i, b := range books {
 		if seen[b.ISBN] {
-			return &ItemError{i, catalog.ErrDuplicate}
+			return fmt.Errorf("sách thứ %d: %w", i, catalog.ErrDuplicate)
 		}
 		seen[b.ISBN] = true
 	}
