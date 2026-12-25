@@ -175,6 +175,18 @@ Kết quả Bài 13 (commit `bd3e2ec`):
 
 ![go vet, go test ./cmd/golib ./internal/... và -race ở Bài 13](docs/anh/bai13-05-go-test.png)
 
+Kết quả Bài 13, Tầng B (commit `2837ee7`):
+
+![go test -race -cover ./internal/httpapi/ ở Bài 13](docs/anh/bai13-06-race-cover.png)
+
+![go test -run TestLoggingRecoverer FAIL khi đổi thứ tự middleware ở Bài 13](docs/anh/bai13-07-doi-thu-tu-middleware.png)
+
+![curl /admin/stats và /admin/books/1 ở cổng 8080 và 9090 ở Bài 13](docs/anh/bai13-08-admin.png)
+
+![go test ./internal/httpapi/ -run TestRoutes -v với std và chi ở Bài 13](docs/anh/bai13-09-test-routes-std-chi.png)
+
+![go test ./cmd/golib ./internal/... và -race sau Tầng B ở Bài 13](docs/anh/bai13-10-go-test.png)
+
 CLI menu (Bài 4): mỗi dòng một lệnh `list`, `borrow <isbn>`, `return <isbn>`, `fees`, `quit`:
 
 ```sh

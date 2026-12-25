@@ -492,7 +492,19 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
     - [x] (c) Chỉ bọc `POST /books` và `POST /loans`; `createLoan` lấy ID bằng `MemberID(r.Context())`
     - [x] (d) `ErrNoCopies`, `ErrLimitReached` sang 409, `ErrNotFound` sang 404
     - [x] Yêu cầu kiểm chứng: `POST /loans` không key trả 401, có key trả 201 với `"MemberID":1`, cuốn thứ 4 trả 409 `{"error":"loan limit reached"}`; `GET /books` không key vẫn 200
-- [ ] Bài tập Tầng B (Nhóm B)
+- [x] Bài tập Tầng B (Nhóm B)
+  - [x] Bài 4 – Test toàn bộ router bằng httptest
+    - [x] (a) Helper `newTestAPI(t)`: `MemoryStore` có 3 sách cố định, logger ghi vào `bytes.Buffer`
+    - [x] (b) `TestRoutes` dạng bảng, 29 case: 200, 201 (kiểm `Location`), 204, 400, 401, 404, 405 (kiểm `Allow`), 409, 500 do panic
+    - [x] (c) `TestLoggingRecoverer` kiểm buffer log có `status=500` cho request panic
+    - [x] (d) Chạy với race detector và đo độ phủ
+    - [x] Yêu cầu kiểm chứng: `go test -race -cover ./internal/httpapi/` in `ok`, `coverage: 94.4%`; đổi thứ tự thành `a.recoverer, a.logging` thì `TestLoggingRecoverer/panic` FAIL
+  - [x] Bài 5 – Sub-mux admin và phiên bản router dùng chi
+    - [x] (a) Mux con `admin` (`GET /stats`, `DELETE /books/{id}`) bọc `requireKey`, gắn vào `/admin/` bằng `http.StripPrefix`; `Store` thêm `Delete`
+    - [x] (b) Server admin chỉ nghe `127.0.0.1:9090` bên cạnh server public `:8080`, Ctrl+C tắt êm cả hai
+    - [x] (c) `ChiRoutes()` dùng chi v5 với cùng handler và middleware
+    - [x] (d) `TestRoutes` chạy cùng bảng cho `std/...` và `chi/...`, case khác nhau ghi ở `chiStatus`, `chiHeader`
+    - [x] Yêu cầu kiểm chứng: `/admin/stats` có key trả 200, không key 401, `POST` 405; cả hai nhánh `std` và `chi` PASS, riêng chi trả `Allow: GET` và `HEAD` 405
 - [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
