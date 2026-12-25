@@ -2,7 +2,6 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -19,7 +18,8 @@ type API struct {
 	Store store.Store
 	Log   *slog.Logger
 
-	keys map[string]int // API key -> ID bạn đọc, chỉ đọc sau khi tạo
+	keys map[string]int   // API key -> ID bạn đọc, chỉ đọc sau khi tạo
+	now  func() time.Time // test thay bằng giờ cố định
 
 	// mu bảo vệ loans và làm các bước "kiểm tra rồi ghi" trên Store thành nguyên tử
 	// (trùng ISBN, còn bản, giới hạn mượn): từng method của Store chỉ khoá riêng lẻ.
@@ -29,11 +29,11 @@ type API struct {
 
 // New tạo API trên kho st; keys ánh xạ API key sang ID bạn đọc.
 func New(st store.Store, log *slog.Logger, keys map[string]int) *API {
-	return &API{Store: st, Log: log, keys: keys}
+	return &API{Store: st, Log: log, keys: keys, now: time.Now}
 }
 
 // Routes khai báo các route của API. Pattern "GET ..." nhận cả HEAD;
-// method khác được ServeMux trả 405 kèm header Allow. Hai route ghi và cả nhánh /admin/ cần API key.
+// method khác được ServeMux trả 405 kèm header Allow. POST /books, POST /loans và cả nhánh /admin/ cần API key.
 func (a *API) Routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", a.health)
@@ -41,6 +41,7 @@ func (a *API) Routes() *http.ServeMux {
 	mux.HandleFunc("GET /books/{id}", a.getBook)
 	mux.Handle("POST /books", a.requireKey(http.HandlerFunc(a.createBook)))
 	mux.Handle("POST /loans", a.requireKey(http.HandlerFunc(a.createLoan)))
+	mux.HandleFunc("POST /events", a.postEvent)
 	mux.Handle("/admin/", a.adminRoutes())
 
 	// Route tạm để thử tắt êm: request đang chạy phải xong trước khi server thoát.
@@ -74,22 +75,4 @@ func (a *API) writeError(w http.ResponseWriter, err error) {
 		a.Log.Error("lỗi không lường trước", "err", err)
 		writeErrorJSON(w, http.StatusInternalServerError, "internal error")
 	}
-}
-
-// writeErrorJSON trả {"error": msg} với mã status.
-func writeErrorJSON(w http.ResponseWriter, status int, msg string) {
-	writeJSON(w, status, map[string]string{"error": msg})
-}
-
-// writeJSON trả v dạng JSON với mã status. Encode trước khi ghi header để khi lỗi còn đổi được sang 500.
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	body, err := json.Marshal(v)
-	if err != nil {
-		slog.Error("encode JSON", "err", err)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	w.Write(append(body, '\n')) // lỗi ghi nghĩa là client đã ngắt, không còn ai để báo
 }

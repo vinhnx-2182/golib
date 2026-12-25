@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -27,6 +28,29 @@ func TestGenre(t *testing.T) {
 				t.Errorf("Valid() = %v, want %v", got, tt.valid)
 			}
 		})
+	}
+}
+
+func TestGenreText(t *testing.T) {
+	for _, g := range []Genre{Fiction, Science, History, Tech} {
+		text, err := g.MarshalText()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got Genre
+		if err := got.UnmarshalText(text); err != nil || got != g {
+			t.Errorf("%v -> %s -> %v, %v", g, text, got, err)
+		}
+	}
+	if _, err := Genre(9).MarshalText(); err == nil {
+		t.Error("Genre(9).MarshalText() không lỗi")
+	}
+	for _, s := range []string{"", "Tech", "novel"} {
+		g := History
+		err := g.UnmarshalText([]byte(s))
+		if _, ok := errors.AsType[*ValidationError](err); !ok || g != History {
+			t.Errorf("UnmarshalText(%q) = %v, g = %v; muốn *ValidationError và g không đổi", s, err, g)
+		}
 	}
 }
 

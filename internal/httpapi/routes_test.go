@@ -29,9 +29,12 @@ func newTestAPI(t *testing.T) (*API, *bytes.Buffer) {
 	return New(st, slog.New(slog.NewTextHandler(&buf, nil)), map[string]int{"k-alice": 1, "k-bob": 2}), &buf
 }
 
-// do gửi một request vào h; key rỗng thì không có header X-API-Key.
+// do gửi một request vào h, body khác rỗng thì kèm Content-Type JSON; key rỗng thì không có header X-API-Key.
 func do(h http.Handler, method, path, key, body string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	if key != "" {
 		req.Header.Set("X-API-Key", key)
 	}
@@ -53,7 +56,7 @@ func TestRoutes(t *testing.T) {
 		chiHeader                     string
 	}{
 		{name: "sách 1", method: "GET", path: "/books/1", status: 200,
-			want: `{"id":1,"title":"Dế Mèn","author":"Tô Hoài","available":2}`},
+			want: `{"id":1,"isbn":"9786041000001","title":"Dế Mèn","author":"Tô Hoài","genre":"fiction","copies":2,"available":2}`},
 		{name: "id không phải số", method: "GET", path: "/books/abc", status: 400},
 		{name: "id bằng 0", method: "GET", path: "/books/0", status: 400},
 		{name: "id âm", method: "GET", path: "/books/-1", status: 400},
@@ -65,24 +68,27 @@ func TestRoutes(t *testing.T) {
 		{name: "route lạ", method: "GET", path: "/authors", status: 404},
 		{name: "GET /books không cần key", method: "GET", path: "/books", status: 200},
 
-		{name: "tạo sách", method: "POST", path: "/books", key: alice, body: `{"ISBN":"9780000000001"}`, status: 201,
+		{name: "tạo sách", method: "POST", path: "/books", key: alice, body: `{"isbn":"9780000000001","title":"Go","copies":1}`, status: 201,
 			header: "Location", headerWant: "/books/4"},
-		{name: "ISBN trùng", method: "POST", path: "/books", key: alice, body: `{"ISBN":"9786041000001"}`, status: 409,
+		{name: "ISBN trùng", method: "POST", path: "/books", key: alice, body: `{"isbn":"9786041000001","title":"Go","copies":1}`, status: 409,
 			want: `{"error":"duplicate ISBN"}`},
 		{name: "tạo sách, JSON hỏng", method: "POST", path: "/books", key: alice, body: `{`, status: 400},
-		{name: "tạo sách không key", method: "POST", path: "/books", body: `{"ISBN":"9780000000001"}`, status: 401},
+		{name: "tạo sách không key", method: "POST", path: "/books", body: `{"isbn":"9780000000001","title":"Go","copies":1}`, status: 401},
 
 		{name: "mượn không key", method: "POST", path: "/loans", body: `{"book_id":1}`, status: 401,
 			want: `{"error":"unauthorized"}`},
 		{name: "mượn sai key", method: "POST", path: "/loans", key: "k-alicf", body: `{"book_id":1}`, status: 401},
 		{name: "alice mượn", method: "POST", path: "/loans", key: alice, body: `{"book_id":1}`, status: 201,
-			want: `"MemberID":1`},
+			want: `"member_id":1`},
 		{name: "bob mượn", method: "POST", path: "/loans", key: "k-bob", body: `{"book_id":1}`, status: 201,
-			want: `"MemberID":2`},
+			want: `"member_id":2`},
 		{name: "mượn sách hết bản", method: "POST", path: "/loans", key: alice, body: `{"book_id":2}`, status: 409,
 			want: `{"error":"no copies available"}`},
 		{name: "mượn sách không có", method: "POST", path: "/loans", key: alice, body: `{"book_id":99}`, status: 404},
 		{name: "mượn, JSON hỏng", method: "POST", path: "/loans", key: alice, body: `x`, status: 400},
+
+		{name: "sự kiện", method: "POST", path: "/events", body: `{"type":"loan.returned","data":{"loan_id":42}}`, status: 200,
+			want: `{"result":"trả phiếu 42"}`},
 
 		{name: "admin stats", method: "GET", path: "/admin/stats", key: alice, status: 200,
 			want: `{"available":5,"books":3,"loans":0}`},

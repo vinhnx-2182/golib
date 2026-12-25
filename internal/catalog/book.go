@@ -5,14 +5,14 @@ import "fmt"
 // Book là một đầu sách trên kệ: Copies là tổng số bản, Available là số bản còn cho mượn.
 // Mọi trường đều so sánh được nên hai Book so sánh trực tiếp bằng ==.
 type Book struct {
-	ID        int
-	ISBN      string // 13 chữ số, duy nhất trong một Catalog
-	Title     string
-	Author    string
-	Year      int // năm xuất bản
-	Genre     Genre
-	Copies    int
-	Available int
+	ID        int    `json:"id"`
+	ISBN      string `json:"isbn"` // 13 chữ số, duy nhất trong một Catalog
+	Title     string `json:"title"`
+	Author    string `json:"author,omitempty"`
+	Year      int    `json:"year,omitzero"` // năm xuất bản
+	Genre     Genre  `json:"genre"`
+	Copies    int    `json:"copies"`
+	Available int    `json:"available"`
 }
 
 // IsAvailable cho biết còn bản nào trên kệ để mượn. Value receiver vì chỉ đọc.

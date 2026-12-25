@@ -1,30 +1,46 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
+	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/vinhnx-2182/golib/internal/catalog"
 )
 
-// bookJSON là phần của catalog.Book mà API trả ra.
-type bookJSON struct {
-	ID        int    `json:"id"`
-	Title     string `json:"title"`
-	Author    string `json:"author"`
-	Available int    `json:"available"`
+// createBookReq là body của POST /books. Tách khỏi catalog.Book để client không đặt được id và available.
+type createBookReq struct {
+	ISBN   string        `json:"isbn"`
+	Title  string        `json:"title"`
+	Author string        `json:"author"`
+	Year   int           `json:"year"`
+	Genre  catalog.Genre `json:"genre"` // không gửi thì là fiction
+	Copies int           `json:"copies"`
 }
 
-func toBookJSON(b catalog.Book) bookJSON {
-	return bookJSON{ID: b.ID, Title: b.Title, Author: b.Author, Available: b.Available}
+var isbn13 = regexp.MustCompile(`^[0-9]{13}$`)
+
+// validate trả lỗi theo tên trường JSON; map rỗng khi hợp lệ.
+func (req createBookReq) validate() map[string]string {
+	fields := make(map[string]string)
+	if !isbn13.MatchString(req.ISBN) {
+		fields["isbn"] = "phải gồm đúng 13 chữ số"
+	}
+	if strings.TrimSpace(req.Title) == "" {
+		fields["title"] = "không được rỗng"
+	}
+	if req.Copies < 1 {
+		fields["copies"] = "phải từ 1 trở lên"
+	}
+	return fields
 }
 
 func (a *API) listBooks(w http.ResponseWriter, r *http.Request) {
-	// Map trả slice khác nil nên kho rỗng cho [] chứ không phải null.
-	writeJSON(w, http.StatusOK, catalog.Map(a.Store.List(), toBookJSON))
+	// List trả slice khác nil nên kho rỗng cho [] chứ không phải null.
+	writeJSON(w, http.StatusOK, a.Store.List())
 }
 
 // pathID đọc {id} trên đường dẫn; không phải số nguyên dương thì trả 400 cho client và ok == false.
@@ -47,33 +63,38 @@ func (a *API) getBook(w http.ResponseWriter, r *http.Request) {
 		a.writeError(w, catalog.ErrNotFound)
 		return
 	}
-	writeJSON(w, http.StatusOK, toBookJSON(b))
+	writeJSON(w, http.StatusOK, b)
 }
 
-// createBook tạo sách từ body JSON. Mới chỉ kiểm tra JSON đọc được và ISBN không trùng.
+// createBook tạo sách từ body JSON.
 func (a *API) createBook(w http.ResponseWriter, r *http.Request) {
-	var b catalog.Book
-	if err := json.NewDecoder(r.Body).Decode(&b); err != nil {
-		writeErrorJSON(w, http.StatusBadRequest, "invalid JSON")
+	var req createBookReq
+	if err := decodeJSON(w, r, &req); err != nil {
+		badJSON(w, err)
 		return
 	}
-	b, err := a.addBook(b)
+	if fields := req.validate(); len(fields) > 0 {
+		writeInvalid(w, fields)
+		return
+	}
+	b, err := a.addBook(catalog.Book{
+		ISBN: req.ISBN, Title: req.Title, Author: req.Author, Year: req.Year, Genre: req.Genre,
+		Copies: req.Copies, Available: req.Copies,
+	})
 	if err != nil {
 		a.writeError(w, err)
 		return
 	}
 	w.Header().Set("Location", fmt.Sprintf("/books/%d", b.ID))
-	writeJSON(w, http.StatusCreated, toBookJSON(b))
+	writeJSON(w, http.StatusCreated, b)
 }
 
-// addBook lưu sách mới, trả ErrDuplicate khi ISBN đã có. ID do Store cấp và mọi bản đều còn trên kệ,
-// bất kể client gửi gì.
+// addBook lưu sách mới, trả ErrDuplicate khi ISBN đã có. ID do Store cấp.
 func (a *API) addBook(b catalog.Book) (catalog.Book, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if slices.ContainsFunc(a.Store.List(), func(x catalog.Book) bool { return x.ISBN == b.ISBN }) {
 		return catalog.Book{}, catalog.ErrDuplicate
 	}
-	b.Available = b.Copies
 	return a.Store.Add(b), nil
 }

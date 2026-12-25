@@ -268,7 +268,7 @@ HTTP API (từ Bài 12):
 go run ./cmd/golib-api                # có sẵn 3 sách mẫu, lắng nghe cổng 8080, Ctrl+C để tắt êm
 curl -i localhost:8080/health         # 200, {"status":"ok"}
 curl -i -X POST localhost:8080/health # 405, Allow: GET, HEAD
-curl -i localhost:8080/books          # mảng JSON id, title, author, available
+curl -i localhost:8080/books          # mảng JSON các sách
 curl localhost:8080/debug/slow        # nhấn Ctrl+C ở server trong 3 giây chờ: vẫn nhận "done", server in "đã tắt êm"
 go run ./cmd/golib remote-list --api http://localhost:8080   # danh sách lấy từ server; server tắt thì báo connection refused
 go test ./internal/... -race -v       # TestHealth, TestBooksOverNetwork, TestRun, TestListBooks
@@ -288,9 +288,10 @@ Routing & middleware (Bài 13): `POST /books` và `POST /loans` cần header `X-
 ```sh
 curl -i localhost:8080/books/1             # 200; /books/abc trả 400, /books/99 trả 404
 curl -i -X DELETE localhost:8080/books/1   # 405, Allow: GET, HEAD
-curl -i -X POST localhost:8080/books -H "X-API-Key: k-alice" -d '{"ISBN":"9780000000001"}'   # 201, Location: /books/4; ISBN trùng trả 409
+J='Content-Type: application/json'         # từ Bài 14, POST thiếu header này trả 415
+curl -i -X POST localhost:8080/books -H "$J" -H "X-API-Key: k-alice" -d '{"isbn":"9780000000001","title":"Go","copies":1}'   # 201, Location: /books/4; ISBN trùng trả 409
 curl -i -X POST localhost:8080/loans -d '{"book_id":1}'                           # 401
-curl -i -X POST localhost:8080/loans -H "X-API-Key: k-alice" -d '{"book_id":1}'   # 201, "MemberID":1; quá 3 cuốn hoặc hết bản trả 409
+curl -i -X POST localhost:8080/loans -H "$J" -H "X-API-Key: k-alice" -d '{"book_id":1}'   # 201, "member_id":1; quá 3 cuốn hoặc hết bản trả 409
 curl -i localhost:8080/debug/panic         # 500 {"error":"internal error"}, server vẫn chạy
 go test ./internal/httpapi -race -v
 ```
@@ -306,6 +307,22 @@ go test ./internal/httpapi/ -run TestRoutes -v                        # cùng m�
 ```
 
 Chi khác `ServeMux` ở hai điểm: `HEAD` trên route `GET` trả 405, và header `Allow` của 405 là `GET` thay vì `GET, HEAD`.
+
+JSON (Bài 14): body của `POST` phải có `Content-Type: application/json`, tối đa 1 MiB, không có khoá lạ. Mã lỗi: 400 JSON sai, 413 quá lớn, 415 sai Content-Type, 422 đúng cú pháp nhưng giá trị không hợp lệ.
+
+```sh
+go test ./internal/httpapi/ -run TestBookJSON -v
+B='localhost:8080/books'; K='X-API-Key: k-alice'; J='Content-Type: application/json'
+curl -i -X POST $B -H "$K" -H "$J" -d '{"isbn":"9780134190440","title":"Go","copies":1}'          # 201, có Location
+curl -i -X POST $B -H "$K" -d '{"isbn":"9780134190440","title":"Go","copies":1}'                  # 415
+curl -i -X POST $B -H "$K" -H "$J" -d '{"isbn":"1",}'                                             # 400, JSON sai cú pháp ở byte 13
+curl -i -X POST $B -H "$K" -H "$J" -d '{"isbn":"9780134190440","title":"Go","copies":1,"id":5}'   # 400, unknown field "id"
+curl -i -X POST $B -H "$K" -H "$J" -d '{"isbn":"123","title":" ","copies":0}'                     # 422, fields có isbn, title, copies
+printf '{"title":"%s"}' "$(head -c 2097152 /dev/zero | tr '\0' a)" | curl -i -X POST $B -H "$K" -H "$J" -d @-   # 413
+curl -i -X POST localhost:8080/events -H "$J" -d '{"type":"loan.returned","data":{"loan_id":42}}'   # 200, {"result":"trả phiếu 42"}
+```
+
+`POST /events` nhận `book.created` và `loan.returned`, chỉ đọc và mô tả sự kiện, chưa đổi dữ liệu nên không cần API key.
 
 Muốn xem mã thoát của server thì chạy binary (`go build -o bin/golib-api ./cmd/golib-api`), vì `go run` trả mã thoát của chính nó.
 

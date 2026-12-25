@@ -1,12 +1,28 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"net/http"
 	"time"
 
 	"github.com/vinhnx-2182/golib/internal/catalog"
 )
+
+// LoanJSON là phiếu mượn mà API trả ra. returned_at chỉ có khi sách đã trả: con trỏ nil thì omitempty bỏ khoá.
+type LoanJSON struct {
+	ID         int        `json:"id"`
+	BookID     int        `json:"book_id"`
+	MemberID   int        `json:"member_id"`
+	BorrowedAt time.Time  `json:"borrowed_at"`
+	DueAt      Date       `json:"due_at"`
+	ReturnedAt *time.Time `json:"returned_at,omitempty"`
+}
+
+func toLoanJSON(l catalog.Loan) LoanJSON {
+	return LoanJSON{
+		ID: l.ID, BookID: l.BookID, MemberID: l.MemberID,
+		BorrowedAt: l.BorrowedAt, DueAt: Date{l.DueAt}, ReturnedAt: l.ReturnedAt,
+	}
+}
 
 // createLoan cho bạn đọc sở hữu API key mượn sách book_id.
 func (a *API) createLoan(w http.ResponseWriter, r *http.Request) {
@@ -18,8 +34,8 @@ func (a *API) createLoan(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		BookID int `json:"book_id"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-		writeErrorJSON(w, http.StatusBadRequest, "invalid JSON")
+	if err := decodeJSON(w, r, &in); err != nil {
+		badJSON(w, err)
 		return
 	}
 	loan, err := a.borrow(in.BookID, memberID)
@@ -27,7 +43,7 @@ func (a *API) createLoan(w http.ResponseWriter, r *http.Request) {
 		a.writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, loan)
+	writeJSON(w, http.StatusCreated, toLoanJSON(loan))
 }
 
 // borrow áp dụng quy tắc mượn như catalog.Library.Borrow, nhưng trên Store.
@@ -55,7 +71,7 @@ func (a *API) borrow(bookID, memberID int) (catalog.Loan, error) {
 
 	b.Borrow()
 	a.Store.Update(b)
-	now := time.Now()
+	now := a.now()
 	loan := catalog.Loan{
 		ID: len(a.loans) + 1, BookID: bookID, MemberID: memberID,
 		BorrowedAt: now, DueAt: catalog.DueDate(now),

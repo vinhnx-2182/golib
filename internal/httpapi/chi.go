@@ -22,6 +22,7 @@ func (a *API) ChiRoutes() http.Handler {
 		r.Post("/books", a.createBook)
 		r.Post("/loans", a.createLoan)
 	})
+	r.Post("/events", a.postEvent)
 	r.Route("/admin", func(r chi.Router) { // tự bỏ tiền tố, không cần StripPrefix
 		r.Use(a.requireKey)
 		r.Get("/stats", a.stats)

@@ -1,6 +1,10 @@
 package catalog
 
-import "fmt"
+import (
+	"encoding"
+	"fmt"
+	"strings"
+)
 
 // Genre là thể loại của đầu sách.
 type Genre int
@@ -33,5 +37,28 @@ func (g Genre) String() string {
 	return genreNames[g]
 }
 
-// Kiểm tra lúc biên dịch: Genre thoả fmt.Stringer.
-var _ fmt.Stringer = Genre(0)
+// MarshalText cho ra tên viết thường ("tech"); encoding/json dùng nó để ghi Genre thành chuỗi.
+func (g Genre) MarshalText() ([]byte, error) {
+	if !g.Valid() {
+		return nil, fmt.Errorf("thể loại không hợp lệ: %s", g)
+	}
+	return []byte(strings.ToLower(g.String())), nil
+}
+
+// UnmarshalText chỉ nhận đúng fiction, science, history, tech; giá trị khác trả *ValidationError và không đổi g.
+func (g *Genre) UnmarshalText(text []byte) error {
+	for i, name := range genreNames {
+		if string(text) == strings.ToLower(name) {
+			*g = Genre(i)
+			return nil
+		}
+	}
+	return &ValidationError{"genre", fmt.Sprintf("%q must be one of fiction|science|history|tech", text)}
+}
+
+// Kiểm tra lúc biên dịch: Genre thoả fmt.Stringer và hai interface của encoding.
+var (
+	_ fmt.Stringer             = Genre(0)
+	_ encoding.TextMarshaler   = Genre(0)
+	_ encoding.TextUnmarshaler = (*Genre)(nil)
+)

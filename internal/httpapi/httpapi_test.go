@@ -56,7 +56,8 @@ func TestBooksOverNetwork(t *testing.T) {
 				{ISBN: "9786041000002", Title: "Số Đỏ", Author: "Vũ Trọng Phụng", Copies: 1},
 				{ISBN: "9786041000005", Title: "Go", Author: "Donovan", Copies: 2, Available: 2},
 			},
-			`[{"id":1,"title":"Số Đỏ","author":"Vũ Trọng Phụng","available":0},{"id":2,"title":"Go","author":"Donovan","available":2}]`,
+			`[{"id":1,"isbn":"9786041000002","title":"Số Đỏ","author":"Vũ Trọng Phụng","genre":"fiction","copies":1,"available":0},` +
+				`{"id":2,"isbn":"9786041000005","title":"Go","author":"Donovan","genre":"fiction","copies":2,"available":2}]`,
 		},
 	}
 	for _, c := range cases {
