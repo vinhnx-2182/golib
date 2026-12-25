@@ -187,6 +187,18 @@ Kết quả Bài 13, Tầng B (commit `2837ee7`):
 
 ![go test ./cmd/golib ./internal/... và -race sau Tầng B ở Bài 13](docs/anh/bai13-10-go-test.png)
 
+Kết quả Bài 14 (commit `54560f2`):
+
+![go test ./internal/httpapi/ -run TestBookJSON -v và go vet ở Bài 14](docs/anh/bai14-01-test-book-json.png)
+
+![curl POST /books đủ 6 trường hợp ở Bài 14](docs/anh/bai14-02-post-books.png)
+
+![curl POST /loans và POST /events ở Bài 14](docs/anh/bai14-03-loans-events.png)
+
+![go test TestCreateBookJSON, TestDateUnmarshal, TestLoanDueAt, TestEvents ở Bài 14](docs/anh/bai14-04-test-date-events.png)
+
+![go test ./cmd/golib ./internal/... và -race ở Bài 14](docs/anh/bai14-05-go-test.png)
+
 CLI menu (Bài 4): mỗi dòng một lệnh `list`, `borrow <isbn>`, `return <isbn>`, `fees`, `quit`:
 
 ```sh

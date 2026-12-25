@@ -516,7 +516,25 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [ ] Kiến thức nền tảng (Tầng A)
 - [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
 - [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai14`: chi tiết bài tập ghi thêm khi nhận đề)
+- [x] Bài tập Tầng A (`bai14`)
+  - [x] Bài 1 – Book và Loan ra JSON với struct tag
+    - [x] (a) Tag `snake_case` cho `Book` (`author` `omitempty`, `year` `omitzero`); `LoanJSON` có `returned_at` kiểu `*time.Time` và `omitempty`
+    - [x] (b) `MarshalText`/`UnmarshalText` cho `Genre`: `fiction|science|history|tech`
+    - [x] (c) `TestBookJSON` so sánh chuỗi JSON chính xác: sách đủ trường, sách thiếu author và year, phiếu chưa trả, phiếu đã trả
+    - [x] (d) `go vet` kiểm tra tag
+    - [x] Yêu cầu kiểm chứng: `go test ./internal/httpapi/ -run TestBookJSON -v` PASS, JSON sách đủ trường đúng như đề; `go vet` không in gì (trừ `cmd/checkisbn` cần module `isbn` qua `go.work`)
+  - [x] Bài 2 – POST /books đọc JSON chặt chẽ
+    - [x] (a) `decodeJSON`, `badJSON`, `writeJSON`, `writeError` (`internal/httpapi/json.go`, `httpapi.go`)
+    - [x] (b) DTO `createBookReq` và `validate()` trả map lỗi theo field
+    - [x] (c) Nối vào route `POST /books`, vẫn cần API key
+    - [x] (d) Thử bằng curl đủ 6 trường hợp
+    - [x] Yêu cầu kiểm chứng: hợp lệ 201 có `Location`; thiếu header 415; `{"isbn":"1",}` 400 `JSON sai cú pháp ở byte 13`; thêm `"id":5` 400 `unknown field "id"`; vi phạm quy tắc 422 với `fields` gồm `isbn`, `title`, `copies`; body 2 MiB 413
+  - [x] Bài 3 – Kiểu Date cho hạn trả và phong bì sự kiện
+    - [x] (a) Kiểu `Date` với `MarshalJSON`/`UnmarshalJSON` theo `time.DateOnly`
+    - [x] (b) `POST /loans` trả `LoanJSON` có `due_at` là ngày mượn cộng 14 ngày
+    - [x] (c) `POST /events` nhận phong bì với `json.RawMessage`, xử lý `book.created` và `loan.returned`
+    - [x] (d) Event lạ hoặc ngày sai định dạng trả 422 kèm thông điệp
+    - [x] Yêu cầu kiểm chứng: mượn ngày 2026-10-08 có `"due_at":"2026-10-22"` (`TestLoanDueAt`, giờ cố định); `loan.returned` trả 200 `{"result":"trả phiếu 42"}`; loại `x` trả 422 `loại event lạ: "x"`; `due_at` dạng `22/10/2026` báo lỗi chứa `YYYY-MM-DD`
 - [ ] Bài tập Tầng B (Nhóm B)
 - [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
