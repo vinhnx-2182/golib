@@ -7,6 +7,7 @@ Hệ thống quản lý thư viện sách (CLI + HTTP JSON API) — mini-project
 ```
 cmd/golib/        CLI (Bài 1–11)
 cmd/golib-api/    HTTP API (Bài 12–15)
+cmd/genbooks/     sinh books_100k.json (Bài 14)
 internal/catalog/ Book, Genre, nghiệp vụ mượn/trả
 internal/store/   Store, MemoryStore, PGStore
 internal/httpapi/ handler, router, middleware
@@ -335,6 +336,17 @@ curl -i -X POST localhost:8080/events -H "$J" -d '{"type":"loan.returned","data"
 ```
 
 `POST /events` nhận `book.created` và `loan.returned`, chỉ đọc và mô tả sự kiện, chưa đổi dữ liệu nên không cần API key.
+
+Tầng B, `encoding/json/v2` và nhập sách bằng streaming: `POST /books` vẫn dùng `decodeJSON` (v1); `decodeJSONv2` chạy trong test với cùng bảng mã lỗi. `POST /books/import` nhận mảng JSON tối đa 50 MiB; một phần tử lỗi thì không nhập sách nào.
+
+```sh
+go test ./internal/httpapi/ -run TestV1vsV2 -v          # 5 khác biệt giữa v1 và v2, và DefaultOptionsV1
+go test ./internal/httpapi/ -run TestCreateBookJSON -v  # bảng mã 201/400/413/415/422 với v1/... và v2/...
+go run ./cmd/genbooks                                   # ghi books_100k.json (không commit)
+curl -X POST localhost:8080/books/import -H "X-API-Key: k-alice" -H "Content-Type: application/json" --data-binary @books_100k.json   # {"imported":100000}
+go test ./internal/httpapi/ -run TestImport -v
+go test ./internal/httpapi/ -run '^$' -bench Import     # streaming so với đọc cả body
+```
 
 Muốn xem mã thoát của server thì chạy binary (`go build -o bin/golib-api ./cmd/golib-api`), vì `go run` trả mã thoát của chính nó.
 

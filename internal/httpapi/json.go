@@ -2,12 +2,16 @@ package httpapi
 
 import (
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"mime"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,32 +26,62 @@ var (
 	errExtraData = errors.New("body chỉ được chứa một giá trị JSON")
 )
 
-// decodeJSON đọc đúng một giá trị JSON từ body vào dst; từ chối khoá lạ và body quá maxBody.
-// Khi lỗi, đưa lỗi cho badJSON để trả client.
-func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+// checkContentType trả errNotJSON khi request không khai báo body là JSON.
+func checkContentType(r *http.Request) error {
 	// Bỏ qua tham số như "; charset=utf-8".
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		return errNotJSON
+	}
+	return nil
+}
+
+// checkEnd kiểm tra phía sau giá trị vừa đọc không còn dữ liệu, vì Decode dừng ngay ở cuối giá trị.
+func checkEnd(dec *json.Decoder) error {
+	_, err := dec.Token()
+	if err == io.EOF {
+		return nil
+	}
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+		return err
+	}
+	return errExtraData
+}
+
+// decodeJSON đọc đúng một giá trị JSON từ body vào dst; từ chối khoá lạ và body quá maxBody.
+// Khi lỗi, đưa lỗi cho badJSON để trả client.
+func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+	if err := checkContentType(r); err != nil {
+		return err
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {
 		return err
 	}
-	// Decode dừng ở cuối giá trị đầu tiên, nên phải tự kiểm tra phía sau không còn gì.
-	if _, err := dec.Token(); err != io.EOF {
-		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-			return err
-		}
-		return errExtraData
-	}
-	return nil
+	return checkEnd(dec)
 }
 
-// badJSON ánh xạ lỗi của decodeJSON sang mã HTTP: 415 sai Content-Type, 413 body quá lớn,
-// 422 JSON đúng cú pháp nhưng giá trị không hợp lệ (thể loại, ngày), còn lại 400.
+// fieldsError là map lỗi của validate ở dạng error, dùng khi không trả được map cho client.
+type fieldsError map[string]string
+
+func (f fieldsError) Error() string {
+	parts := make([]string, 0, len(f))
+	for _, k := range slices.Sorted(maps.Keys(f)) {
+		parts = append(parts, k+" "+f[k])
+	}
+	return strings.Join(parts, "; ")
+}
+
+// badJSON trả lỗi của decodeJSON hoặc decodeJSONv2 cho client.
 func badJSON(w http.ResponseWriter, err error) {
-	status, msg := http.StatusBadRequest, "không đọc được JSON"
+	status, msg := jsonError(err)
+	writeErrorJSON(w, status, msg)
+}
+
+// jsonError ánh xạ lỗi đọc JSON (v1 hoặc v2) sang mã HTTP và thông điệp: 415 sai Content-Type, 413 body quá lớn,
+// 422 JSON đúng cú pháp nhưng giá trị không hợp lệ (thể loại, ngày), còn lại 400.
+func jsonError(err error) (status int, msg string) {
+	status, msg = http.StatusBadRequest, "không đọc được JSON"
 	if errors.Is(err, errNotJSON) {
 		status, msg = http.StatusUnsupportedMediaType, err.Error()
 	} else if e, ok := errors.AsType[*http.MaxBytesError](err); ok {
@@ -61,16 +95,34 @@ func badJSON(w http.ResponseWriter, err error) {
 		if e.Field == "" {
 			msg = "body phải là một object JSON"
 		}
+	} else if errors.Is(err, jsonv2.ErrUnknownName) {
+		// Các nhánh của v2. Khoá lạ cũng là *SemanticError nên phải xét trước.
+		e, _ := errors.AsType[*jsonv2.SemanticError](err)
+		msg = fmt.Sprintf("unknown field %q", e.JSONPointer.LastToken())
+	} else if e, ok := errors.AsType[*jsonv2.SemanticError](err); ok {
+		msg = fmt.Sprintf("trường %q không nhận kiểu %s", e.JSONPointer.LastToken(), e.JSONKind)
+		if e.JSONPointer == "" {
+			msg = "body phải là một object JSON"
+		}
+	} else if errors.Is(err, jsontext.ErrDuplicateName) {
+		e, _ := errors.AsType[*jsontext.SyntacticError](err)
+		msg = fmt.Sprintf("khoá %q bị trùng", e.JSONPointer.LastToken())
+	} else if e, ok := errors.AsType[*jsontext.SyntacticError](err); ok && !errors.Is(err, io.ErrUnexpectedEOF) {
+		msg = fmt.Sprintf("JSON sai cú pháp ở byte %d", e.ByteOffset+1) // v2 đếm từ 0
 	} else if errors.Is(err, io.EOF) {
 		msg = "body rỗng"
 	} else if errors.Is(err, io.ErrUnexpectedEOF) {
 		msg = "JSON bị cắt giữa chừng"
-	} else if errors.Is(err, errExtraData) {
+	} else if errors.Is(err, errExtraData) || errors.Is(err, errNotArray) {
 		msg = err.Error()
+	} else if errors.Is(err, catalog.ErrDuplicate) {
+		msg = "duplicate ISBN"
+	} else if e, ok := errors.AsType[fieldsError](err); ok {
+		msg = e.Error()
 	} else if field, ok := strings.CutPrefix(err.Error(), "json: unknown field "); ok {
-		msg = "unknown field " + field // encoding/json không có kiểu lỗi riêng cho khoá lạ
+		msg = "unknown field " + field // v1 không có kiểu lỗi riêng cho khoá lạ
 	}
-	writeErrorJSON(w, status, msg)
+	return status, msg
 }
 
 // writeErrorJSON trả {"error": msg} với mã status.

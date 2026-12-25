@@ -21,6 +21,8 @@ type API struct {
 	keys map[string]int   // API key -> ID bạn đọc, chỉ đọc sau khi tạo
 	now  func() time.Time // test thay bằng giờ cố định
 
+	decode func(http.ResponseWriter, *http.Request, any) error // decodeJSON; test thay bằng decodeJSONv2
+
 	// mu bảo vệ loans và làm các bước "kiểm tra rồi ghi" trên Store thành nguyên tử
 	// (trùng ISBN, còn bản, giới hạn mượn): từng method của Store chỉ khoá riêng lẻ.
 	mu    sync.Mutex
@@ -29,17 +31,18 @@ type API struct {
 
 // New tạo API trên kho st; keys ánh xạ API key sang ID bạn đọc.
 func New(st store.Store, log *slog.Logger, keys map[string]int) *API {
-	return &API{Store: st, Log: log, keys: keys, now: time.Now}
+	return &API{Store: st, Log: log, keys: keys, now: time.Now, decode: decodeJSON}
 }
 
 // Routes khai báo các route của API. Pattern "GET ..." nhận cả HEAD;
-// method khác được ServeMux trả 405 kèm header Allow. POST /books, POST /loans và cả nhánh /admin/ cần API key.
+// method khác được ServeMux trả 405 kèm header Allow. POST /books, POST /books/import, POST /loans và cả nhánh /admin/ cần API key.
 func (a *API) Routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", a.health)
 	mux.HandleFunc("GET /books", a.listBooks)
 	mux.HandleFunc("GET /books/{id}", a.getBook)
 	mux.Handle("POST /books", a.requireKey(http.HandlerFunc(a.createBook)))
+	mux.Handle("POST /books/import", a.requireKey(http.HandlerFunc(a.postImport)))
 	mux.Handle("POST /loans", a.requireKey(http.HandlerFunc(a.createLoan)))
 	mux.HandleFunc("POST /events", a.postEvent)
 	mux.Handle("/admin/", a.adminRoutes())

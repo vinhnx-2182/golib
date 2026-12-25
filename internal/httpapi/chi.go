@@ -20,6 +20,7 @@ func (a *API) ChiRoutes() http.Handler {
 	r.Group(func(r chi.Router) {
 		r.Use(a.requireKey)
 		r.Post("/books", a.createBook)
+		r.Post("/books/import", a.postImport)
 		r.Post("/loans", a.createLoan)
 	})
 	r.Post("/events", a.postEvent)

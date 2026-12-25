@@ -5,3 +5,4 @@
 .env
 /data/report.txt
 /data/backup/
+/books_100k.json

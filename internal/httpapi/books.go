@@ -66,10 +66,18 @@ func (a *API) getBook(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, b)
 }
 
+// book đổi req thành sách mới: mọi bản đều còn trên kệ, ID do Store cấp.
+func (req createBookReq) book() catalog.Book {
+	return catalog.Book{
+		ISBN: req.ISBN, Title: req.Title, Author: req.Author, Year: req.Year, Genre: req.Genre,
+		Copies: req.Copies, Available: req.Copies,
+	}
+}
+
 // createBook tạo sách từ body JSON.
 func (a *API) createBook(w http.ResponseWriter, r *http.Request) {
 	var req createBookReq
-	if err := decodeJSON(w, r, &req); err != nil {
+	if err := a.decode(w, r, &req); err != nil {
 		badJSON(w, err)
 		return
 	}
@@ -77,10 +85,7 @@ func (a *API) createBook(w http.ResponseWriter, r *http.Request) {
 		writeInvalid(w, fields)
 		return
 	}
-	b, err := a.addBook(catalog.Book{
-		ISBN: req.ISBN, Title: req.Title, Author: req.Author, Year: req.Year, Genre: req.Genre,
-		Copies: req.Copies, Available: req.Copies,
-	})
+	b, err := a.addBook(req.book())
 	if err != nil {
 		a.writeError(w, err)
 		return
