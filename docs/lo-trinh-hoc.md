@@ -513,9 +513,9 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 ## Bài 14 – Làm việc với JSON (4 giờ)
 
 - Thực hành GoLib: Struct tag, `omitzero`, Decoder chặt, lỗi 400/415/422, json/v2
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
 - [x] Bài tập Tầng A (`bai14`)
   - [x] Bài 1 – Book và Loan ra JSON với struct tag
     - [x] (a) Tag `snake_case` cho `Book` (`author` `omitempty`, `year` `omitzero`); `LoanJSON` có `returned_at` kiểu `*time.Time` và `omitempty`
@@ -548,10 +548,10 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
     - [x] (c) Trả `{"imported": n}`; phần tử lỗi thì 400 kèm chỉ số và không nhập sách nào
     - [x] (d) `BenchmarkImport`, 100.000 sách: streaming 117 ms, 19 MB cấp phát; đọc cả body rồi `Unmarshal` 80 ms, 71 MB
     - [x] Yêu cầu kiểm chứng: `curl --data-binary @books_100k.json` trả 200 `{"imported":100000}`; phần tử thứ hai `{"id":"x"}` trả 400 bắt đầu bằng `phần tử 1:`; `go test -run TestImport -v` PASS
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
-- [ ] Commit và push
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Học cùng AI và tự đánh giá
+- [x] Commit và push
 
 ## Bài 15 – Làm việc với database (5 giờ)
 
