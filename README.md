@@ -200,6 +200,18 @@ Kết quả Bài 14 (commit `54560f2`):
 
 ![go test ./cmd/golib ./internal/... và -race ở Bài 14](docs/anh/bai14-05-go-test.png)
 
+Kết quả Bài 14, Tầng B (commit `1fd3098`):
+
+![go vet và go test -run TestV1vsV2 -v ở Bài 14](docs/anh/bai14-06-v1-vs-v2.png)
+
+![go test -run TestCreateBookJSON -v với decodeJSON và decodeJSONv2 ở Bài 14](docs/anh/bai14-07-decode-v1-v2.png)
+
+![genbooks và curl POST /books/import ở Bài 14](docs/anh/bai14-08-import-curl.png)
+
+![go test -run TestImport -v và benchmark ở Bài 14](docs/anh/bai14-09-test-import.png)
+
+![go test ./cmd/golib ./cmd/genbooks ./internal/... và -race sau Tầng B ở Bài 14](docs/anh/bai14-10-go-test.png)
+
 CLI menu (Bài 4): mỗi dòng một lệnh `list`, `borrow <isbn>`, `return <isbn>`, `fees`, `quit`:
 
 ```sh

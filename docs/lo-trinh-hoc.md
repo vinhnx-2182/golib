@@ -535,7 +535,19 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
     - [x] (c) `POST /events` nhận phong bì với `json.RawMessage`, xử lý `book.created` và `loan.returned`
     - [x] (d) Event lạ hoặc ngày sai định dạng trả 422 kèm thông điệp
     - [x] Yêu cầu kiểm chứng: mượn ngày 2026-10-08 có `"due_at":"2026-10-22"` (`TestLoanDueAt`, giờ cố định); `loan.returned` trả 200 `{"result":"trả phiếu 42"}`; loại `x` trả 422 `loại event lạ: "x"`; `due_at` dạng `22/10/2026` báo lỗi chứa `YYYY-MM-DD`
-- [ ] Bài tập Tầng B (Nhóm B)
+- [x] Bài tập Tầng B (Nhóm B)
+  - [x] Bài 4 – So sánh v1 và encoding/json/v2
+    - [x] (a) `go.mod` đã là `go 1.27.4`, không phải nâng
+    - [x] (b) `decodeJSONv2` dùng `json.UnmarshalRead` với `json.RejectUnknownMembers(true)`; `badJSON` nhận thêm `*jsontext.SyntacticError` và `*json.SemanticError` (400), `*http.MaxBytesError` (413)
+    - [x] (c) `TestV1vsV2`: khớp hoa thường, slice nil, khoá trùng, `omitempty` với số 0, `time.Duration`
+    - [x] (d) Subtest chứng minh `json.Marshal(v, jsonv1.DefaultOptionsV1())` giống v1
+    - [x] Yêu cầu kiểm chứng: `go vet` không cảnh báo `requires go1.27`; `TestV1vsV2` PASS cả 6 subtest; `TestCreateBookJSON` chạy với `decodeJSONv2` vẫn ra 201/400/413/415/422
+  - [x] Bài 5 – Nhập 100.000 đầu sách bằng streaming
+    - [x] (a) `cmd/genbooks` sinh `books_100k.json` (11 MB, không commit)
+    - [x] (b) `importBooks` dùng `Token`/`More`/`Decode`, route `POST /books/import` giới hạn 50 MiB, cần API key
+    - [x] (c) Trả `{"imported": n}`; phần tử lỗi thì 400 kèm chỉ số và không nhập sách nào
+    - [x] (d) `BenchmarkImport`, 100.000 sách: streaming 117 ms, 19 MB cấp phát; đọc cả body rồi `Unmarshal` 80 ms, 71 MB
+    - [x] Yêu cầu kiểm chứng: `curl --data-binary @books_100k.json` trả 200 `{"imported":100000}`; phần tử thứ hai `{"id":"x"}` trả 400 bắt đầu bằng `phần tử 1:`; `go test -run TestImport -v` PASS
 - [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
