@@ -472,7 +472,26 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [ ] Kiến thức nền tảng (Tầng A)
 - [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
 - [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai13`: chi tiết bài tập ghi thêm khi nhận đề)
+- [x] Bài tập Tầng A (`bai13`)
+  - [x] Bài 1 – Bộ route GoLib với ServeMux Go 1.22+
+    - [x] (a) `internal/httpapi`: struct `API` giữ `Store` (`MemoryStore` nạp sẵn 3 sách, ID 1–3) và logger `slog`
+    - [x] (b) `Routes()` đăng ký `GET /health`, `GET /books`, `GET /books/{id}`, `POST /books`, `POST /loans`
+    - [x] (c) `getBook` đọc `r.PathValue("id")`: 400 khi id không phải số nguyên dương, 404 khi `ErrNotFound`
+    - [x] (d) `createBook` trả 201 kèm `Location: /books/<id>`, 409 khi ISBN trùng
+    - [x] (e) `cmd/golib-api` chạy cổng 8080 với `ReadHeaderTimeout`
+    - [x] Yêu cầu kiểm chứng: `/books/1` trả 200, `/books/abc` 400, `/books/99` 404, `DELETE /books/1` 405 kèm `Allow: GET, HEAD`, `/authors` 404; `POST /books` trả 201 với `Location: /books/4` (chạy sau Bài 3 nên kèm API key)
+  - [x] Bài 2 – Middleware logging và recover
+    - [x] (a) `statusRecorder` (có `Unwrap`) và `logging` ghi `method`, `path`, `status`, `duration`
+    - [x] (b) `recoverer` trả 500 `{"error":"internal error"}`, panic lại với `http.ErrAbortHandler`
+    - [x] (c) Route tạm `GET /debug/panic`
+    - [x] (d) Ghép bằng `Chain(mux, a.logging, a.recoverer, csrf.Handler)`, lớp CSRF của Bài 12 nằm trong cùng
+    - [x] Yêu cầu kiểm chứng: mỗi request một dòng `level=INFO msg=request ...`; `/debug/panic` trả 500, log có `level=ERROR msg=panic value=boom` và `status=500`; sau đó `/health` vẫn trả 200
+  - [x] Bài 3 – Xác thực API key và bạn đọc trong context
+    - [x] (a) Map key sang ID bạn đọc (`k-alice` là 1, `k-bob` là 2), khai báo trong `cmd/golib-api/main.go`
+    - [x] (b) `requireKey` dùng `subtle.ConstantTimeCompare` và `context.WithValue` với khoá kiểu `ctxKey`
+    - [x] (c) Chỉ bọc `POST /books` và `POST /loans`; `createLoan` lấy ID bằng `MemberID(r.Context())`
+    - [x] (d) `ErrNoCopies`, `ErrLimitReached` sang 409, `ErrNotFound` sang 404
+    - [x] Yêu cầu kiểm chứng: `POST /loans` không key trả 401, có key trả 201 với `"MemberID":1`, cuốn thứ 4 trả 409 `{"error":"loan limit reached"}`; `GET /books` không key vẫn 200
 - [ ] Bài tập Tầng B (Nhóm B)
 - [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass

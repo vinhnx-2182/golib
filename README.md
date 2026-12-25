@@ -163,6 +163,18 @@ Kết quả Bài 12, Tầng B (commit `cbb1b73`):
 
 ![go test ./cmd/golib ./internal/... và -race sau Tầng B ở Bài 12](docs/anh/bai12-08-go-test.png)
 
+Kết quả Bài 13 (commit `bd3e2ec`):
+
+![curl /books/{id}, DELETE, /authors và POST /books ở Bài 13](docs/anh/bai13-01-route.png)
+
+![log của server và curl /debug/panic, /health ở Bài 13](docs/anh/bai13-02-middleware.png)
+
+![curl POST /loans không key, có key, hết bản, quá giới hạn ở Bài 13](docs/anh/bai13-03-api-key.png)
+
+![go test ./internal/httpapi -race -v ở Bài 13](docs/anh/bai13-04-test-httpapi-race.png)
+
+![go vet, go test ./cmd/golib ./internal/... và -race ở Bài 13](docs/anh/bai13-05-go-test.png)
+
 CLI menu (Bài 4): mỗi dòng một lệnh `list`, `borrow <isbn>`, `return <isbn>`, `fees`, `quit`:
 
 ```sh
