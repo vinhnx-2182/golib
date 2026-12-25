@@ -407,9 +407,9 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 ## Bài 11 – Làm việc với package time (2 giờ)
 
 - Thực hành GoLib: Hạn trả 14 ngày, phí trễ hạn, múi giờ `Asia/Ho_Chi_Minh`, Ticker
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
 - [x] Bài tập Tầng A (`bai11`)
   - [x] Bài 1 – Hạn trả và phí trễ hạn
     - [x] (a) `internal/catalog/due.go` dùng lại `LoanDays`, `LateFeePerDay`, `MaxLateFee`, `LateFee`; biến `VN` nạp bằng `time.LoadLocation`
@@ -430,9 +430,9 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
     - [x] (c) `TestLoop` bằng `synctest.Test` (3 lần gọi sau 3h01m), test bảng `TestDueSoon`
     - [x] (d) Chạy test với `-race`
     - [x] Yêu cầu kiểm chứng: `TestLoop`, `TestDueSoon` PASS với `-race`, `TestLoop` dưới 1 giây; log `msg="sắp đến hạn"` mỗi 2 giây khi có phiếu sắp đến hạn; tín hiệu ngắt làm chương trình thoát mã 0
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Học cùng AI và tự đánh giá
 - [x] Commit và push
 
 ## Bài 12 – net/http: server & client (2 giờ)
