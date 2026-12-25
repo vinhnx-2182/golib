@@ -225,6 +225,20 @@ Kết quả Bài 15 (commit `bcbd94b`), chạy với PostgreSQL 16.11 bản port
 
 ![go vet, go test và go test -race ở Bài 15](docs/anh/bai15-05-go-test.png)
 
+Kết quả Bài 15, Tầng B (commit `5213df1`), database test là PostgreSQL 16.11 bản portable ở cổng 5433:
+
+![go test -race -count=1 -p 1 ./internal/store/ ở Bài 15](docs/anh/bai15-06-test-store.png)
+
+![go test -v ./internal/store/ SKIP khi chưa đặt GOLIB_TEST_DATABASE_URL ở Bài 15](docs/anh/bai15-07-test-skip.png)
+
+![go test -run TestConcurrent khi bỏ FOR UPDATE và sau khi khôi phục ở Bài 15](docs/anh/bai15-08-bo-for-update.png)
+
+![SELECT schema_migrations sau hai lần Migrate và \di ở Bài 15](docs/anh/bai15-09-migrate.png)
+
+![curl POST /books/import với ISBN trùng và sách year NULL ở Bài 15](docs/anh/bai15-10-import.png)
+
+![go vet, go test và go test -race sau Tầng B ở Bài 15](docs/anh/bai15-11-go-test.png)
+
 CLI menu (Bài 4): mỗi dòng một lệnh `list`, `borrow <isbn>`, `return <isbn>`, `fees`, `quit`:
 
 ```sh

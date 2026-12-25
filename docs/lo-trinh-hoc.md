@@ -579,6 +579,18 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
     - [x] (d) Thử mượn thành công, hết bản, cuốn thứ 4, sách không tồn tại
     - [x] Yêu cầu kiểm chứng: mượn hợp lệ trả 201, `available` giảm 1, `due_at - borrowed_at` là 14 ngày; hết bản 409 `no copies available`; cuốn thứ 4 409 `loan limit reached` và `available` không đổi; `book_id` 99 trả 404; `count(*)` của `loans` chỉ tăng khi mượn thành công
 - [ ] Bài tập Tầng B (Nhóm B)
+  - [ ] Bài 4 – Test với PostgreSQL thật và mượn đồng thời
+    - [ ] (a) Container test ở cổng 5433 (máy chưa cài Docker, đang dùng PostgreSQL 16.11 bản portable ở cổng 5433), đặt `GOLIB_TEST_DATABASE_URL`
+    - [x] (b) Helper `testDB` (Skip khi thiếu biến, `Migrate`, `TRUNCATE`); test `AddBook`/`GetBook`/`ListBooks` là `TestStoreBooks/pg`
+    - [x] (c) `TestConcurrentBorrow` (10 bạn đọc, 1 sách 3 bản) và `TestConcurrentSameMember` (1 bạn đọc, 6 sách) dùng `wg.Go`
+    - [x] (d) Bỏ `FOR UPDATE`, chạy 5 lần: `TestConcurrentSameMember` FAIL cả 5 (6 phiếu thay vì 3), `TestConcurrentBorrow` vẫn PASS nhờ `UPDATE ... WHERE available > 0`; đã khôi phục
+    - [x] Yêu cầu kiểm chứng: `go test -race -count=1 -p 1 ./internal/store/` PASS; chưa đặt biến môi trường thì các test PostgreSQL SKIP; bỏ `FOR UPDATE` thì `TestConcurrentSameMember` FAIL
+  - [x] Bài 5 – Nhập sách bằng prepared statement, sql.Null và migration có phiên bản
+    - [x] (a) `Migrate` với `embed` và `schema_migrations`; `002_loans_book_idx.sql` tạo index `loans (book_id)`
+    - [x] (b) `ImportBooks` dùng `tx.PrepareContext`, nối vào `POST /books/import`
+    - [x] (c) `year` cho phép NULL, đọc/ghi bằng `sql.Null[int]`, JSON bỏ khoá `year` khi NULL
+    - [x] (d) Chạy `Migrate` hai lần liên tiếp và nhập file có ISBN trùng ở phần tử thứ 3
+    - [x] Yêu cầu kiểm chứng: `schema_migrations` có đúng 1, 2 sau cả hai lần chạy; `\di` có `loans_book_idx`; file trùng trả 400 có `sách thứ 2` và `SQLSTATE 23505`, `count(*)` của `books` không đổi; sách có `year` NULL trả JSON không có khoá `year`
 - [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
 - [ ] Học cùng AI và tự đánh giá
