@@ -469,9 +469,9 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 ## Bài 13 – Routing & middleware (4 giờ)
 
 - Thực hành GoLib: `GET /books/{id}`, `POST /books`, `POST /loans`, middleware, API key
-- [ ] Kiến thức nền tảng (Tầng A)
-- [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
-- [ ] Kiểm tra nhanh
+- [x] Kiến thức nền tảng (Tầng A)
+- [x] Kiến thức nâng cao (Tầng B, Nhóm B)
+- [x] Kiểm tra nhanh
 - [x] Bài tập Tầng A (`bai13`)
   - [x] Bài 1 – Bộ route GoLib với ServeMux Go 1.22+
     - [x] (a) `internal/httpapi`: struct `API` giữ `Store` (`MemoryStore` nạp sẵn 3 sách, ID 1–3) và logger `slog`
@@ -505,10 +505,10 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
     - [x] (c) `ChiRoutes()` dùng chi v5 với cùng handler và middleware
     - [x] (d) `TestRoutes` chạy cùng bảng cho `std/...` và `chi/...`, case khác nhau ghi ở `chiStatus`, `chiHeader`
     - [x] Yêu cầu kiểm chứng: `/admin/stats` có key trả 200, không key 401, `POST` 405; cả hai nhánh `std` và `chi` PASS, riêng chi trả `Allow: GET` và `HEAD` 405
-- [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
-- [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
-- [ ] Học cùng AI và tự đánh giá
-- [ ] Commit và push
+- [x] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
+- [x] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
+- [x] Học cùng AI và tự đánh giá
+- [x] Commit và push
 
 ## Bài 14 – Làm việc với JSON (4 giờ)
 
