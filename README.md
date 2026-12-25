@@ -213,6 +213,18 @@ Kết quả Bài 14, Tầng B (commit `1fd3098`):
 
 ![go test ./cmd/golib ./cmd/genbooks ./internal/... và -race sau Tầng B ở Bài 14](docs/anh/bai14-10-go-test.png)
 
+Kết quả Bài 15 (commit `bcbd94b`), chạy với PostgreSQL 16.11 bản portable vì máy chưa có Docker, nên ảnh dùng `psql` và `pg_ctl stop` thay cho `docker exec` và `docker stop`:
+
+![psql \dt, curl /health khi database chạy và tắt, khởi động server khi database tắt ở Bài 15](docs/anh/bai15-01-schema-health.png)
+
+![curl POST /books, GET /books sau khi chạy lại server và SELECT ở Bài 15](docs/anh/bai15-02-pgstore.png)
+
+![curl POST /loans và SELECT books, loans ở Bài 15](docs/anh/bai15-03-borrow.png)
+
+![go test ./internal/store -v với PostgreSQL ở Bài 15](docs/anh/bai15-04-test-store.png)
+
+![go vet, go test và go test -race ở Bài 15](docs/anh/bai15-05-go-test.png)
+
 CLI menu (Bài 4): mỗi dòng một lệnh `list`, `borrow <isbn>`, `return <isbn>`, `fees`, `quit`:
 
 ```sh

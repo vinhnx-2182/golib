@@ -559,7 +559,25 @@ Cách nộp: commit sau mỗi bài (ví dụ `bai6: catalog dùng map theo ISBN`
 - [ ] Kiến thức nền tảng (Tầng A)
 - [ ] Kiến thức nâng cao (Tầng B, Nhóm B)
 - [ ] Kiểm tra nhanh
-- [ ] Bài tập Tầng A (`bai15`: chi tiết bài tập ghi thêm khi nhận đề)
+- [ ] Bài tập Tầng A (`bai15`)
+  - [ ] Bài 1 – Kết nối PostgreSQL và tạo schema
+    - [ ] (a) Dựng container `golib-db` (máy chưa cài Docker, đang dùng PostgreSQL 16.11 bản portable)
+    - [x] (b) `store.OpenDB` đặt pool (10, 10, 30 phút, 5 phút) và `PingContext` timeout 5 giây
+    - [x] (c) `migrations/001_init.sql` tạo `books`, `members`, `loans`, áp dụng bằng psql
+    - [x] (d) `GET /health` gọi `PingContext`, trả 503 khi database không phản hồi
+    - [x] Yêu cầu kiểm chứng (dùng `psql`, `pg_ctl stop` thay lệnh docker): `\dt` liệt kê 3 bảng; `/health` trả 200 `{"db":"up","status":"ok"}`, tắt database thì 503 `{"db":"down","status":"degraded"}`; khởi động API khi database tắt thì dừng với `ping db: ...`
+  - [x] Bài 2 – PGStore: thêm, đọc, liệt kê sách
+    - [x] (a) `AddBook` (`RETURNING id`, mã `23505` sang `ErrDuplicate`), `GetBook` (`sql.ErrNoRows` sang `ErrNotFound`), `ListBooks` (`defer rows.Close`, `rows.Err`)
+    - [x] (b) `var _ Store = (*PGStore)(nil)`; `Store` đổi sang method nhận `ctx` và trả `error`
+    - [x] (c) `cmd/golib-api/main.go` dùng `PGStore`, đọc DSN từ `DATABASE_URL`
+    - [x] (d) Gọi API bằng curl rồi khởi động lại server
+    - [x] Yêu cầu kiểm chứng: `POST /books` cùng ISBN hai lần trả 201 rồi 409; `/books/99` trả 404; chạy lại API vẫn còn sách; `SELECT id, isbn, available FROM books` khớp JSON
+  - [x] Bài 3 – Transaction mượn sách
+    - [x] (a) Tạo 2 bạn đọc bằng psql
+    - [x] (b) `Borrow` với `BeginTx`, `defer tx.Rollback()`, `FOR UPDATE`, `UPDATE ... WHERE available > 0`, `RETURNING id`, `Commit`
+    - [x] (c) `POST /loans` gọi `PGStore.Borrow`
+    - [x] (d) Thử mượn thành công, hết bản, cuốn thứ 4, sách không tồn tại
+    - [x] Yêu cầu kiểm chứng: mượn hợp lệ trả 201, `available` giảm 1, `due_at - borrowed_at` là 14 ngày; hết bản 409 `no copies available`; cuốn thứ 4 409 `loan limit reached` và `available` không đổi; `book_id` 99 trả 404; `count(*)` của `loans` chỉ tăng khi mượn thành công
 - [ ] Bài tập Tầng B (Nhóm B)
 - [ ] Đối chiếu đúng Yêu cầu kiểm chứng (output lệnh, `go test`, `curl`)
 - [ ] `gofmt -l .` sạch, `go vet ./...` sạch, `go test ./...` pass
