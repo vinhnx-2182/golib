@@ -241,7 +241,7 @@ go run ./cmd/golib --remind-every 2s   # rồi gõ: borrow 1 --date <ngày cách
 HTTP API (từ Bài 12):
 
 ```sh
-go run ./cmd/golib-api                # nạp data/books.csv, lắng nghe cổng 8080, Ctrl+C để tắt êm
+go run ./cmd/golib-api                # có sẵn 3 sách mẫu, lắng nghe cổng 8080, Ctrl+C để tắt êm
 curl -i localhost:8080/health         # 200, {"status":"ok"}
 curl -i -X POST localhost:8080/health # 405, Allow: GET, HEAD
 curl -i localhost:8080/books          # mảng JSON id, title, author, available
@@ -250,13 +250,25 @@ go run ./cmd/golib remote-list --api http://localhost:8080   # danh sách lấy 
 go test ./internal/... -race -v       # TestHealth, TestBooksOverNetwork, TestRun, TestListBooks
 ```
 
-Tầng B, chống CSRF: `http.CrossOriginProtection` bọc toàn bộ API, tin cậy origin `https://admin.golib.example`. `/admin/reload` chưa có xác thực (API key làm ở Bài 13).
+Tầng B, chống CSRF: `http.CrossOriginProtection` bọc toàn bộ API, tin cậy origin `https://admin.golib.example`. `/admin/reload` không yêu cầu API key.
 
 ```sh
 go test ./internal/httpapi -run "TestHealthCtx|TestCSRF" -v
-curl -i -X POST localhost:8080/admin/reload                                  # 200, nạp lại data/books.csv, trả {"books":5}
+curl -i -X POST localhost:8080/admin/reload                                  # 200, nạp data/books.csv thay cho dữ liệu đang có, bỏ mọi phiếu mượn, trả {"books":5}
 curl -i -X POST -H "Sec-Fetch-Site: cross-site" localhost:8080/admin/reload  # 403 Forbidden
 curl -i -H "Sec-Fetch-Site: cross-site" localhost:8080/books                 # 200, GET không bị chặn
+```
+
+Routing & middleware (Bài 13): `POST /books` và `POST /loans` cần header `X-API-Key`; key mẫu `k-alice` là bạn đọc 1, `k-bob` là bạn đọc 2. Sách và phiếu mượn chỉ nằm trong bộ nhớ, tắt server là mất. Mỗi request ghi một dòng log ra stderr.
+
+```sh
+curl -i localhost:8080/books/1             # 200; /books/abc trả 400, /books/99 trả 404
+curl -i -X DELETE localhost:8080/books/1   # 405, Allow: GET, HEAD
+curl -i -X POST localhost:8080/books -H "X-API-Key: k-alice" -d '{"ISBN":"9780000000001"}'   # 201, Location: /books/4; ISBN trùng trả 409
+curl -i -X POST localhost:8080/loans -d '{"book_id":1}'                           # 401
+curl -i -X POST localhost:8080/loans -H "X-API-Key: k-alice" -d '{"book_id":1}'   # 201, "MemberID":1; quá 3 cuốn hoặc hết bản trả 409
+curl -i localhost:8080/debug/panic         # 500 {"error":"internal error"}, server vẫn chạy
+go test ./internal/httpapi -race -v
 ```
 
 Muốn xem mã thoát của server thì chạy binary (`go build -o bin/golib-api ./cmd/golib-api`), vì `go run` trả mã thoát của chính nó.

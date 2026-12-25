@@ -27,7 +27,7 @@ func TestHealth(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			NewMux(store.NewMemoryStore()).ServeHTTP(rec, httptest.NewRequest(c.method, "/health", nil))
+			newTestAPI(store.NewMemoryStore()).Routes().ServeHTTP(rec, httptest.NewRequest(c.method, "/health", nil))
 			if rec.Code != c.status {
 				t.Errorf("status = %d, muốn %d", rec.Code, c.status)
 			}
@@ -63,7 +63,7 @@ func TestBooksOverNetwork(t *testing.T) {
 			for _, b := range c.books {
 				st.Add(b)
 			}
-			srv := httptest.NewServer(NewMux(st))
+			srv := httptest.NewServer(newTestAPI(st).Routes())
 			defer srv.Close()
 
 			resp, err := srv.Client().Get(srv.URL + "/books")

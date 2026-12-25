@@ -29,7 +29,7 @@ func TestCSRF(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			reloads := 0
-			h := NewHandler(store.NewMemoryStore(), func() (int, error) { reloads++; return 5, nil })
+			h := NewHandler(newTestAPI(store.NewMemoryStore()), func() (int, error) { reloads++; return 5, nil })
 			req := httptest.NewRequest(c.method, c.path, nil)
 			for k, v := range c.header {
 				req.Header.Set(k, v)
@@ -48,7 +48,7 @@ func TestCSRF(t *testing.T) {
 }
 
 func TestReloadError(t *testing.T) {
-	h := NewHandler(store.NewMemoryStore(), func() (int, error) { return 0, errors.New("books.csv hỏng") })
+	h := NewHandler(newTestAPI(store.NewMemoryStore()), func() (int, error) { return 0, errors.New("books.csv hỏng") })
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/admin/reload", nil))
 	if rec.Code != http.StatusInternalServerError {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log/slog"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -14,7 +15,7 @@ func TestRemoteList(t *testing.T) {
 	st := store.NewMemoryStore()
 	st.Add(catalog.Book{Title: "Số Đỏ", Author: "Vũ Trọng Phụng", Copies: 1})
 	st.Add(catalog.Book{Title: "Go", Author: "Donovan", Copies: 2, Available: 2})
-	srv := httptest.NewServer(httpapi.NewMux(st))
+	srv := httptest.NewServer(httpapi.New(st, slog.New(slog.DiscardHandler), nil).Routes())
 	defer srv.Close()
 	args := []string{"remote-list", "--api", srv.URL}
 

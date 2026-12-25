@@ -33,7 +33,7 @@ func TestHealthCtx(t *testing.T) {
 		}
 	})
 	t.Run("server khoẻ", func(t *testing.T) {
-		srv := httptest.NewServer(NewMux(store.NewMemoryStore()))
+		srv := httptest.NewServer(newTestAPI(store.NewMemoryStore()).Routes())
 		defer srv.Close()
 		if err := Health(t.Context(), NewClient(), srv.URL+"/health"); err != nil {
 			t.Errorf("Health = %v, muốn nil", err)
